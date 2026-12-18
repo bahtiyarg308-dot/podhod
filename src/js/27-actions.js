@@ -186,7 +186,7 @@ const A = {
       toast(`Новый рекорд · ${ex.name} · ${setLong(s, ex.kind)}`, 'pr'); S.bumpPr = true; buzz([20, 50, 30]); sfx('pr');
       const r = el.getBoundingClientRect(); setTimeout(() => confetti(r.left + r.width / 2, r.top + r.height / 2, 60), 120);
     } else { buzz(12); sfx('set'); }
-    if (isLive(w)) { const nx = !s.warm && w.exercises[xi + 1] && x.ss && w.exercises[xi + 1].ss === x.ss ? xi + 1 : null; if (nx != null) ssGo(w, nx); else { const r = restFor(x.ex); startRest(s.warm ? Math.min(60, r) : r); } }
+    if (isLive(w)) { const nx = !s.warm && w.exercises[xi + 1] && x.ss && w.exercises[xi + 1].ss === x.ss ? xi + 1 : null; if (nx != null) ssGo(w, nx); else { const r = restFor(x); startRest(s.warm ? Math.min(60, r) : r); } }
     changed(); render(); S.bumpPr = false;
   },
   setWarm: el => { const c = ctx(el); if (!c) return; c.s.warm = !c.s.warm; buzz(6); sfx('tick'); changed(); render(); },
@@ -251,6 +251,9 @@ const A = {
   tplSave: () => {
     const sh = top(), d = clone(sh.draft); d.name = (d.name || '').trim() || 'Программа';
     if (!d.items.length) { toast('Добавьте хотя бы одно упражнение'); return; }
+    if (d.panteraDay && d.items.some(it => typeof it.reps === 'string' && (!/^[1-9]\d{0,2}-[1-9]\d{0,2}$/.test(it.reps) || +it.reps.split('-')[0] > +it.reps.split('-')[1]))) {
+      toast('Укажите повторы числом или диапазоном, например 8–12'); return;
+    }
     const i = S.profile.templates.findIndex(t => t.id === d.id); if (i >= 0) S.profile.templates[i] = d; else S.profile.templates.push(d);
     saveProfile(); S.sheets.pop(); toast('Программа сохранена'); render();
   },

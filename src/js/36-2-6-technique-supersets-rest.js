@@ -59,7 +59,7 @@ const TECH = (() => { const t = {}, a = (id, ...c) => { t[id] = c; };
   a('walk', 'Быстрый шаг, руки работают.', '8–10 тысяч шагов в день — хорошая база.', 'Подъём в горку добавит нагрузки.');
   a('jump-rope', 'Прыгайте на носках, невысоко.', 'Вращайте скакалку кистями, локти у корпуса.', 'Начинайте с коротких интервалов.');
   return t; })();
-const restFor = id => +((S.profile.rx || {})[id]) || S.profile.rest || 90;
+const restFor = x => +((S.profile.rx || {})[x.ex]) || panItem(x)?.[3] || S.profile.rest || 90;
 /* supersets: neighbouring exercises with the same ss id */
 function ssGroups(w) { const ids = []; (w.exercises || []).forEach((x, i, a) => { if (x.ss && a[i + 1] && a[i + 1].ss === x.ss && !ids.includes(x.ss)) ids.push(x.ss); }); return ids; }
 function ssOf(w, xi) {
@@ -75,7 +75,7 @@ function ssGo(w, nx) {
 }
 function planTodayHTML() {
   const p = S.profile.plan || {}, id = p[new Date(Date.now()).getDay()], t = id && S.profile.templates.find(x => x.id === id); if (!t) return '';
-  const done = S.workouts.some(w => dayKey(w.start) === dayKey(Date.now()));
+  const done = S.workouts.some(w => dayKey(w.start) === dayKey(Date.now()) && (!t.panteraDay || w.tpl === t.id));
   return `<div class="plan-today${done ? ' done' : ''}"><span><small>${done ? 'План на сегодня выполнен' : 'По плану сегодня'}</small><b>${esc(t.name)}</b></span>${done ? icon('check') : `<button class="btn btn-primary btn-sm" data-act="startTpl" data-id="${esc(t.id)}">${icon('play', 'ic-f')} Начать</button>`}</div>`;
 }
 SHEETS.xm = sh => {
@@ -90,8 +90,8 @@ SHEETS.xm = sh => {
     <button data-act="exMove" data-d="1"${sh.x === w.exercises.length - 1 ? ' disabled' : ''}>${icon('down')} Переместить ниже</button>
     <button class="danger" data-act="exRemove">${icon('trash')} ${sh.confirm ? 'Нажмите ещё раз, чтобы удалить' : 'Удалить из тренировки'}</button>
   </div>
-  <div class="sblock"><b>Отдых после подхода</b><div class="seg wrap" role="group" aria-label="Отдых для упражнения">${[0, 45, 60, 90, 120, 180, 240].map(v => `<button data-act="exRest" data-v="${v}" aria-pressed="${cur === v}">${v ? fmtClock(v) : 'Общий'}</button>`).join('')}</div>
-  <p class="fine" style="margin-top:8px">Запомнится для «${esc(ex.name)}» во всех тренировках. «Общий» — ${fmtClock(S.profile.rest)} из настроек. В суперсете отдых начинается после последнего упражнения круга.</p></div></div>`;
+  <div class="sblock"><b>Отдых после подхода</b><div class="seg wrap" role="group" aria-label="Отдых для упражнения">${[0, 45, 60, 90, 120, 180, 240].map(v => `<button data-act="exRest" data-v="${v}" aria-pressed="${cur === v}">${v ? fmtClock(v) : panItem(x) ? 'По плану' : 'Общий'}</button>`).join('')}</div>
+  <p class="fine" style="margin-top:8px">Запомнится для «${esc(ex.name)}» во всех тренировках. ${panItem(x) ? '«По плану» — ' + fmtClock(panItem(x)[3]) + ' в этой программе.' : '«Общий» — ' + fmtClock(S.profile.rest) + ' из настроек.'} В суперсете отдых начинается после последнего упражнения круга.</p></div></div>`;
 };
 SHEETS.tech = sh => {
   const ex = exById(sh.id), t = TECH[sh.id];

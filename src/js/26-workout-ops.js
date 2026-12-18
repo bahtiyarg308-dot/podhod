@@ -10,8 +10,8 @@ function newEx(id, w, it) {
 function startWorkout(tpl, fromW) {
   if (S.active) { toast('Сначала завершите текущую тренировку'); go('today'); return; }
   const w = { id:uid(), title: tpl ? tpl.name : fromW ? (fromW.title || '') : '', tpl: tpl ? tpl.id : fromW ? (fromW.tpl || null) : null, start:Date.now(), exercises:[] };
-  if (tpl) tpl.items.forEach(it => { const nx = newEx(it.ex, w, it); if (it.ss) nx.ss = it.ss; w.exercises.push(nx); });
-  if (fromW) fromW.exercises.forEach(x => w.exercises.push({ k:uid(), ex:x.ex, sets:x.sets.filter(s => valid(s, exById(x.ex).kind)).map(s => (s.warm ? { warm:true } : {})), target:null, ...(x.ss ? { ss:x.ss } : {}) }));
+  if (tpl) tpl.items.forEach(it => { const nx = newEx(it.ex, w, it); if (it.ss) nx.ss = it.ss; if (tpl.panteraDay) nx.panteraDay = tpl.panteraDay; w.exercises.push(nx); });
+  if (fromW) fromW.exercises.forEach(x => w.exercises.push({ k:uid(), ex:x.ex, sets:x.sets.filter(s => valid(s, exById(x.ex).kind)).map(s => (s.warm ? { warm:true } : {})), target:x.panteraDay ? x.target ?? null : null, ...(x.panteraDay ? { panteraDay:x.panteraDay } : {}), ...(x.ss ? { ss:x.ss } : {}) }));
   S.active = w; S.sheets = []; saveActive(true); keepAwake(true); unlockAudio(); buzz(15); sfx('start');
   go('today'); schedulePush();
 }
@@ -32,7 +32,7 @@ function go(v) {
   if (location.hash.slice(1) !== v) { try { history.replaceState(null, '', '#' + v); } catch (e) { /* hash blocked */ } }
   render(); if (changedView) window.scrollTo(0, 0);
 }
-function replaceEx(xi, id) { const w = curW(), x = w && w.exercises[xi]; if (!x) return; x.ex = id; x.target = null; x.sets = x.sets.map(s => (s.warm ? { warm:true } : {})); changed(); }
+function replaceEx(xi, id) { const w = curW(), x = w && w.exercises[xi]; if (!x) return; x.ex = id; x.target = null; delete x.panteraDay; x.sets = x.sets.map(s => (s.warm ? { warm:true } : {})); changed(); }
 function fullBackup() {
   flush(); syncCur();
   const data = {}; profiles().forEach(p => { const d = S.store[p.id] || {}; data[p.id] = { profile:d.profile || null, workouts:d.workouts || [] }; });

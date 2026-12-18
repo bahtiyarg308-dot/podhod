@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 window.__podhod = 1; // the page tells that this file was loaded (index.html shows a message otherwise)
-const APP_VERSION = '3.5.2';
+const APP_VERSION = '3.6.0';
 
 /* ================= helpers ================= */
 const $ = (s, r = document) => r.querySelector(s);
@@ -630,11 +630,13 @@ X('sissy', 'Сисси-присед', 'legs', 'body', 'bw', 'rect_fem 1 vast_med
 X('split-squat', 'Сплит-присед', 'legs', 'dumbbell', 'wr', 'quads 1 glute_max .7 adductors .4', 'сплит присед', 'Ноги в широком шаге, обе стопы на полу.|Опускайтесь вертикально вниз.|Толкайтесь передней пяткой.');
 X('walk-lunge', 'Выпады в ходьбе', 'legs', 'dumbbell', 'wr', 'quads 1 glute_max .8 adductors .4 glute_med .4', 'выпады шагом', 'Длинный шаг, корпус прямой.|Заднее колено почти касается пола.|Шагайте плавно, без рывков.');
 X('reverse-lunge', 'Обратные выпады', 'legs', 'dumbbell', 'wr', 'glute_max .9 quads .9 adductors .4', 'выпады назад', 'Шаг назад, опускайтесь до 90°.|Вес на передней ноге.|Возвращайтесь, толкаясь пяткой.');
+X('lying-leg-curl', 'Сгибания ног лёжа', 'legs', 'machine', 'wr', 'hams 1 gastro .3', 'сгибание ног лежа бицепс бедра', 'Совместите колени с осью тренажёра, валик над пятками.|Сгибайте ноги без рывков, не отрывая таз.|Плавно вернитесь в исходное положение.');
 X('seated-leg-curl', 'Сгибания ног сидя', 'legs', 'machine', 'wr', 'hams 1 gastro .3', 'сгибание ног сидя', 'Валик над пятками, бёдра прижаты.|Сгибайте до упора, пауза.|Возвращайте медленно.');
 X('nordic', 'Скандинавские сгибания', 'legs', 'body', 'bw', 'hams 1 gastro .3', 'нордические', 'Колени на мягком, пятки зафиксированы.|Опускайтесь вперёд как можно медленнее.|Ловите себя руками и возвращайтесь.');
 X('stiff-deadlift', 'Становая тяга на прямых ногах', 'legs', 'barbell', 'wr', 'hams 1 erectors .7 glute_max .6', 'мертвая тяга прямые ноги', 'Ноги почти прямые.|Наклоняйтесь с прямой спиной до растяжения бёдер.|Не округляйте поясницу.');
 X('db-rdl', 'Румынская тяга с гантелями', 'legs', 'dumbbell', 'wr', 'hams 1 glute_max .7 erectors .5', 'румынская гантели', 'Гантели скользят по бёдрам.|Таз назад, спина прямая.|Растяжение в задней поверхности бедра.');
 X('single-rdl', 'Румынская тяга на одной ноге', 'legs', 'dumbbell', 'wr', 'hams 1 glute_max .8 glute_med .6 erectors .4', 'румынская на одной ноге', 'Опорная нога чуть согнута.|Корпус и свободная нога — одна линия.|Таз не разворачивайте в сторону.');
+X('smith-calf', 'Подъёмы на носки стоя в Смите', 'legs', 'smith', 'wr', 'gastro 1 soleus .6', 'икры стоя смит', 'Установите ограничители и положите гриф на трапеции.|Плавно поднимитесь на носки, задержитесь вверху.|Опускайте пятки медленно, без пружинящих движений.');
 X('seated-calf', 'Подъёмы на носки сидя', 'legs', 'machine', 'wr', 'soleus 1 gastro .5', 'икры сидя', 'Валик на бёдрах у колен.|Полная амплитуда и пауза вверху.|Без пружинящих отскоков.');
 X('press-calf', 'Носки в жиме ногами', 'legs', 'machine', 'wr', 'gastro 1 soleus .6', 'икры в платформе', 'Носки на краю платформы, колени почти прямые.|Полная амплитуда.|Не выпрямляйте колени до щелчка.');
 X('tib-raise', 'Подъёмы носков', 'legs', 'body', 'bw', 'tibialis 1', 'тибиальные голень', 'Спиной к стене, пятки на полу.|Поднимайте носки максимально вверх.|Медленно опускайте.');
@@ -1816,6 +1818,10 @@ function render0() {
   else if (S.metaLoaded && S.meta && !S.meta.v27seen && ready() && !S.sheets.length && !S.active) { S.meta.v27seen = true; S.meta.v271seen = true; S.meta.v28seen = true; saveMeta(); S.sheets.push({ type:'news27', key:uid() }); }
   else if (S.metaLoaded && S.meta && !S.meta.v271seen && ready() && !S.sheets.length && !S.active) { S.meta.v271seen = true; S.meta.v28seen = true; saveMeta(); S.sheets.push({ type:'news271', key:uid() }); }
   else if (S.metaLoaded && S.meta && !S.meta.v28seen && ready() && !S.sheets.length && !S.active) { S.meta.v28seen = true; saveMeta(); if (!cloudOn()) S.sheets.push({ type:'news28', key:uid() }); }
+  if (panLink && S.metaLoaded && S.meta && ready() && !S.sheets.length && !S.active && !S.editing && gateOk()) {
+    panLink = false; S.sheets.push({ ...panSheet(), key:uid() });
+    try { history.replaceState(null, '', '#today'); } catch (e) { /* hash blocked */ }
+  }
   if (S.view === 'chat' && S.metaLoaded && !pairOn()) S.view = 'today';
   const main = $('#main');
   const vk = [S.view, S.pid, S.view === 'today' && S.active ? 'live:' + S.active.id : '', S.view === 'editor' && S.editing ? S.editing.id : '', ready() ? 'r' : 'l'].join('|');
@@ -1945,14 +1951,14 @@ function viewToday() {
     ${dbgHTML()}${hungerHTML()}${heroMini()}${dayCardHTML()}
     <section class="week" aria-label="Эта неделя">${days}</section>
     <p class="week-sum">${sum}</p>
-    ${planTodayHTML()}<button class="btn btn-primary btn-lg btn-block start" data-act="startEmpty">${icon('play', 'ic-f')} Начать тренировку</button>
+    ${panTodayHTML()}${planTodayHTML()}<button class="btn btn-primary btn-lg btn-block start" data-act="startEmpty">${icon('play', 'ic-f')} Начать тренировку</button>
     ${habCardHTML()}
     ${reportBanner()}${weekBanner()}${bannersHTML()}
     ${supCardHTML()}
     ${recCardHTML()}
     ${pairCard()}
     <section class="sec"><div class="sec-head"><h2 class="h2">Программы</h2>${S.profile.templates.length ? `<button class="btn btn-sm btn-ghost" data-act="planOpen">${icon('today')} План недели</button>` : ''}</div>
-      <div class="progs">${tpls.map(progCard).join('')}<button class="prog prog-new" data-act="tplNew">${icon('plus')}<span>Новая программа</span><small>Набор упражнений с подходами, чтобы начинать тренировку в одно касание</small></button><button class="prog prog-new" data-act="presetsOpen">${icon('log')}<span>Готовые программы</span><small>Фулбоди, верх/низ, тяни-толкай, дома</small></button></div>
+      <div class="progs">${tpls.map(progCard).join('')}<button class="prog prog-new" data-act="tplNew">${icon('plus')}<span>Новая программа</span><small>Набор упражнений с подходами, чтобы начинать тренировку в одно касание</small></button><button class="prog prog-new" data-act="presetsOpen">${icon('log')}<span>Готовые программы</span><small>Пантера, фулбоди, верх/низ и другие</small></button></div>
     </section>
     ${last ? `<section class="sec"><div class="sec-head"><h2 class="h2">Последняя тренировка</h2><button class="btn btn-sm btn-ghost" data-act="nav" data-v="log">Весь журнал ${icon('chevron')}</button></div><ul>${jrow(last, 0)}</ul></section>` : firstRun()}`;
 }
@@ -2005,6 +2011,7 @@ function editorHTML(w, mode) {
   return `<div class="editor">${bar}
     <input id="w-title" class="ed-title" data-in="title" value="${esc(w.title || '')}" placeholder="${mode === 'active' ? 'Тренировка' : 'Название'}" aria-label="Название тренировки" autocomplete="off" enterkeyhint="done">
     ${when}
+    ${mode === 'active' && w.exercises.some(panItem) ? '<p class="fine">Разминка 5–7 мин и 2–3 подводящих подхода. Номера — по схеме программы.</p>' : ''}
     <div class="ed-stats"><div><b id="st-vol">${ton(st.vol)}</b><span>объём</span></div><div><b id="st-sets">${st.sets}</b><span>${mode === 'active' ? 'подходов сделано' : 'подходов'}</span></div><div class="${prs.size ? 'is-pr' : ''}"><b id="st-pr" class="${S.bumpPr ? 'bump' : ''}">${prs.size}</b><span>${plural(prs.size, ['рекорд','рекорда','рекордов'])}</span></div></div>
     ${w.exercises.length ? '' : `<div class="ed-empty">Добавьте первое упражнение. Если вы уже его делали, рядом с каждым подходом будет виден прошлый результат.</div>`}
     <div class="xlist">${w.exercises.map((x, xi) => xcardHTML(w, x, xi, prs)).join('')}</div>
@@ -2037,10 +2044,10 @@ function xcardHTML(w, x, xi, prs) {
   const ss = ssOf(w, xi);
   return `<article class="xcard${ss ? ' ss' + (ss.first ? ' ss-first' : '') + (ss.last ? ' ss-last' : '') : ''}" data-key="x-${x.k}">
     <div class="x-head"><div>${ss ? `<span class="ss-tag">${icon('link')} Суперсет ${ss.letter}</span>` : ''}<h3 class="x-name">${esc(ex.name)}</h3><p class="x-sub">${esc(sub)}</p></div><button class="icon-btn" data-act="exMenu" data-x="${xi}" aria-label="Действия с упражнением">${icon('more', 'ic-f')}</button></div>
-    ${hintHTML(x, xi, ex, last)}
+    ${panItem(x) ? panHint(x, last) : hintHTML(x, xi, ex, last)}
     ${x.note != null ? `<div class="x-note"><textarea class="field" id="xn-${x.k}" data-in="exNote" data-x="${xi}" placeholder="Заметка: техника, ощущения, настройки тренажёра" aria-label="Заметка к упражнению">${esc(x.note)}</textarea></div>` : ''}
     <div class="sets"><div class="set-row set-hd" aria-hidden="true"><span>#</span><span>Прошлый</span><span>${K.f[0][1]}</span><span>${K.f[1][1]}</span><span></span><span></span></div>${rows}</div>
-    <div class="x-foot"><span class="x-btns"><button class="btn btn-sm btn-soft" data-act="setAdd" data-x="${xi}">${icon('plus')} Подход</button>${ex.kind === 'wr' && !x.sets.some(q => q.warm) ? `<button class="btn btn-sm" data-act="warmup" data-x="${xi}">${icon('flame')} Разминка</button>` : ''}<button class="btn btn-sm btn-ghost x-rest" data-act="exMenu" data-x="${xi}" aria-label="Отдых после подхода: ${fmtClock(restFor(x.ex))}. Изменить">${icon('clock')} ${fmtClock(restFor(x.ex))}</button></span><span class="x-sum" id="xs-${x.k}">${xSummary(x, ex.kind)}</span></div>
+    <div class="x-foot"><span class="x-btns"><button class="btn btn-sm btn-soft" data-act="setAdd" data-x="${xi}">${icon('plus')} Подход</button>${ex.kind === 'wr' && !x.sets.some(q => q.warm) ? `<button class="btn btn-sm" data-act="warmup" data-x="${xi}">${icon('flame')} Разминка</button>` : ''}<button class="btn btn-sm btn-ghost x-rest" data-act="exMenu" data-x="${xi}" aria-label="Отдых после подхода: ${fmtClock(restFor(x))}. Изменить">${icon('clock')} ${fmtClock(restFor(x))}</button></span><span class="x-sum" id="xs-${x.k}">${xSummary(x, ex.kind)}</span></div>
     ${plates}
   </article>`;
 }
@@ -2517,7 +2524,7 @@ SHEETS.tpl = sh => {
   const d = sh.draft;
   const items = d.items.map((it, i) => { const ex = exById(it.ex); const unit = ex.kind === 'time' ? 'сек' : ex.kind === 'cardio' ? 'мин' : 'повт'; return `${swOpen('ti', i)}<div class="tpl-item"><div class="tpl-ex"><b>${esc(ex.name)}</b><span>${MUSCLES[ex.muscle] || ''}</span></div>
     <div class="stepper"><button data-act="tplSets" data-i="${i}" data-d="-1" aria-label="Меньше подходов">−</button><span>${it.sets}×</span><button data-act="tplSets" data-i="${i}" data-d="1" aria-label="Больше подходов">+</button></div>
-    <label class="tpl-rw"><input class="field tpl-r" id="tpl-r-${i}" data-in="tplReps" data-i="${i}" inputmode="numeric" autocomplete="off" value="${esc(it.reps ?? '')}" placeholder="—" aria-label="Цель, ${unit}"><span>${unit}</span></label>
+    <label class="tpl-rw"><input class="field tpl-r" id="tpl-r-${i}" data-in="tplReps" data-i="${i}" inputmode="${d.panteraDay && unit === 'повт' ? 'text' : 'numeric'}" autocomplete="off" value="${esc(it.reps ?? '')}" placeholder="—" aria-label="Цель, ${unit}"><span>${unit}</span></label>
     <button class="icon-btn" data-act="tplItemDel" data-i="${i}" aria-label="Убрать упражнение">${icon('x')}</button></div>${swClose()}`; }).join('');
   return `${sheetHead(sh.isNew ? 'Новая программа' : 'Программа')}<div class="sheet-body">
     <label class="lbl">Название<input class="field" id="tpl-name" data-in="tplName" value="${esc(d.name)}" placeholder="Например, Верх А или Ноги и ягодицы" autocomplete="off"></label>
@@ -2730,8 +2737,8 @@ function newEx(id, w, it) {
 function startWorkout(tpl, fromW) {
   if (S.active) { toast('Сначала завершите текущую тренировку'); go('today'); return; }
   const w = { id:uid(), title: tpl ? tpl.name : fromW ? (fromW.title || '') : '', tpl: tpl ? tpl.id : fromW ? (fromW.tpl || null) : null, start:Date.now(), exercises:[] };
-  if (tpl) tpl.items.forEach(it => { const nx = newEx(it.ex, w, it); if (it.ss) nx.ss = it.ss; w.exercises.push(nx); });
-  if (fromW) fromW.exercises.forEach(x => w.exercises.push({ k:uid(), ex:x.ex, sets:x.sets.filter(s => valid(s, exById(x.ex).kind)).map(s => (s.warm ? { warm:true } : {})), target:null, ...(x.ss ? { ss:x.ss } : {}) }));
+  if (tpl) tpl.items.forEach(it => { const nx = newEx(it.ex, w, it); if (it.ss) nx.ss = it.ss; if (tpl.panteraDay) nx.panteraDay = tpl.panteraDay; w.exercises.push(nx); });
+  if (fromW) fromW.exercises.forEach(x => w.exercises.push({ k:uid(), ex:x.ex, sets:x.sets.filter(s => valid(s, exById(x.ex).kind)).map(s => (s.warm ? { warm:true } : {})), target:x.panteraDay ? x.target ?? null : null, ...(x.panteraDay ? { panteraDay:x.panteraDay } : {}), ...(x.ss ? { ss:x.ss } : {}) }));
   S.active = w; S.sheets = []; saveActive(true); keepAwake(true); unlockAudio(); buzz(15); sfx('start');
   go('today'); schedulePush();
 }
@@ -2752,7 +2759,7 @@ function go(v) {
   if (location.hash.slice(1) !== v) { try { history.replaceState(null, '', '#' + v); } catch (e) { /* hash blocked */ } }
   render(); if (changedView) window.scrollTo(0, 0);
 }
-function replaceEx(xi, id) { const w = curW(), x = w && w.exercises[xi]; if (!x) return; x.ex = id; x.target = null; x.sets = x.sets.map(s => (s.warm ? { warm:true } : {})); changed(); }
+function replaceEx(xi, id) { const w = curW(), x = w && w.exercises[xi]; if (!x) return; x.ex = id; x.target = null; delete x.panteraDay; x.sets = x.sets.map(s => (s.warm ? { warm:true } : {})); changed(); }
 function fullBackup() {
   flush(); syncCur();
   const data = {}; profiles().forEach(p => { const d = S.store[p.id] || {}; data[p.id] = { profile:d.profile || null, workouts:d.workouts || [] }; });
@@ -2995,7 +3002,7 @@ const A = {
       toast(`Новый рекорд · ${ex.name} · ${setLong(s, ex.kind)}`, 'pr'); S.bumpPr = true; buzz([20, 50, 30]); sfx('pr');
       const r = el.getBoundingClientRect(); setTimeout(() => confetti(r.left + r.width / 2, r.top + r.height / 2, 60), 120);
     } else { buzz(12); sfx('set'); }
-    if (isLive(w)) { const nx = !s.warm && w.exercises[xi + 1] && x.ss && w.exercises[xi + 1].ss === x.ss ? xi + 1 : null; if (nx != null) ssGo(w, nx); else { const r = restFor(x.ex); startRest(s.warm ? Math.min(60, r) : r); } }
+    if (isLive(w)) { const nx = !s.warm && w.exercises[xi + 1] && x.ss && w.exercises[xi + 1].ss === x.ss ? xi + 1 : null; if (nx != null) ssGo(w, nx); else { const r = restFor(x); startRest(s.warm ? Math.min(60, r) : r); } }
     changed(); render(); S.bumpPr = false;
   },
   setWarm: el => { const c = ctx(el); if (!c) return; c.s.warm = !c.s.warm; buzz(6); sfx('tick'); changed(); render(); },
@@ -3060,6 +3067,9 @@ const A = {
   tplSave: () => {
     const sh = top(), d = clone(sh.draft); d.name = (d.name || '').trim() || 'Программа';
     if (!d.items.length) { toast('Добавьте хотя бы одно упражнение'); return; }
+    if (d.panteraDay && d.items.some(it => typeof it.reps === 'string' && (!/^[1-9]\d{0,2}-[1-9]\d{0,2}$/.test(it.reps) || +it.reps.split('-')[0] > +it.reps.split('-')[1]))) {
+      toast('Укажите повторы числом или диапазоном, например 8–12'); return;
+    }
     const i = S.profile.templates.findIndex(t => t.id === d.id); if (i >= 0) S.profile.templates[i] = d; else S.profile.templates.push(d);
     saveProfile(); S.sheets.pop(); toast('Программа сохранена'); render();
   },
@@ -3150,7 +3160,13 @@ const IN = {
   pickQ: el => { const sh = top(); sh.q = el.value; sh.creating = false; const l = $('#pick-list'); if (l) { const tmp = document.createElement('div'); tmp.innerHTML = pickList(sh); morphChildren(l, tmp); l.scrollTop = 0; } },
   finNote: el => { top().note = el.value; },
   tplName: el => { top().draft.name = el.value; },
-  tplReps: el => { const v = parseNum(el.value); top().draft.items[+el.dataset.i].reps = v == null ? null : Math.round(v); },
+  tplReps: el => {
+    const d = top().draft, it = d.items[+el.dataset.i], raw = el.value.trim();
+    if (d.panteraDay && /[-–—]/.test(raw)) {
+      it.reps = raw.replace(/[–—]/g, '-').replace(/\s/g, ''); return;
+    }
+    const v = parseNum(raw); it.reps = v == null ? null : Math.round(v);
+  },
   npName: el => { top().newName = el.value; },
   syncToken: el => { top().token = el.value; },
   syncCode: el => { top().code = el.value; },
@@ -3932,7 +3948,7 @@ const TECH = (() => { const t = {}, a = (id, ...c) => { t[id] = c; };
   a('walk', 'Быстрый шаг, руки работают.', '8–10 тысяч шагов в день — хорошая база.', 'Подъём в горку добавит нагрузки.');
   a('jump-rope', 'Прыгайте на носках, невысоко.', 'Вращайте скакалку кистями, локти у корпуса.', 'Начинайте с коротких интервалов.');
   return t; })();
-const restFor = id => +((S.profile.rx || {})[id]) || S.profile.rest || 90;
+const restFor = x => +((S.profile.rx || {})[x.ex]) || panItem(x)?.[3] || S.profile.rest || 90;
 /* supersets: neighbouring exercises with the same ss id */
 function ssGroups(w) { const ids = []; (w.exercises || []).forEach((x, i, a) => { if (x.ss && a[i + 1] && a[i + 1].ss === x.ss && !ids.includes(x.ss)) ids.push(x.ss); }); return ids; }
 function ssOf(w, xi) {
@@ -3948,7 +3964,7 @@ function ssGo(w, nx) {
 }
 function planTodayHTML() {
   const p = S.profile.plan || {}, id = p[new Date(Date.now()).getDay()], t = id && S.profile.templates.find(x => x.id === id); if (!t) return '';
-  const done = S.workouts.some(w => dayKey(w.start) === dayKey(Date.now()));
+  const done = S.workouts.some(w => dayKey(w.start) === dayKey(Date.now()) && (!t.panteraDay || w.tpl === t.id));
   return `<div class="plan-today${done ? ' done' : ''}"><span><small>${done ? 'План на сегодня выполнен' : 'По плану сегодня'}</small><b>${esc(t.name)}</b></span>${done ? icon('check') : `<button class="btn btn-primary btn-sm" data-act="startTpl" data-id="${esc(t.id)}">${icon('play', 'ic-f')} Начать</button>`}</div>`;
 }
 SHEETS.xm = sh => {
@@ -3963,8 +3979,8 @@ SHEETS.xm = sh => {
     <button data-act="exMove" data-d="1"${sh.x === w.exercises.length - 1 ? ' disabled' : ''}>${icon('down')} Переместить ниже</button>
     <button class="danger" data-act="exRemove">${icon('trash')} ${sh.confirm ? 'Нажмите ещё раз, чтобы удалить' : 'Удалить из тренировки'}</button>
   </div>
-  <div class="sblock"><b>Отдых после подхода</b><div class="seg wrap" role="group" aria-label="Отдых для упражнения">${[0, 45, 60, 90, 120, 180, 240].map(v => `<button data-act="exRest" data-v="${v}" aria-pressed="${cur === v}">${v ? fmtClock(v) : 'Общий'}</button>`).join('')}</div>
-  <p class="fine" style="margin-top:8px">Запомнится для «${esc(ex.name)}» во всех тренировках. «Общий» — ${fmtClock(S.profile.rest)} из настроек. В суперсете отдых начинается после последнего упражнения круга.</p></div></div>`;
+  <div class="sblock"><b>Отдых после подхода</b><div class="seg wrap" role="group" aria-label="Отдых для упражнения">${[0, 45, 60, 90, 120, 180, 240].map(v => `<button data-act="exRest" data-v="${v}" aria-pressed="${cur === v}">${v ? fmtClock(v) : panItem(x) ? 'По плану' : 'Общий'}</button>`).join('')}</div>
+  <p class="fine" style="margin-top:8px">Запомнится для «${esc(ex.name)}» во всех тренировках. ${panItem(x) ? '«По плану» — ' + fmtClock(panItem(x)[3]) + ' в этой программе.' : '«Общий» — ' + fmtClock(S.profile.rest) + ' из настроек.'} В суперсете отдых начинается после последнего упражнения круга.</p></div></div>`;
 };
 SHEETS.tech = sh => {
   const ex = exById(sh.id), t = TECH[sh.id];
@@ -5060,6 +5076,7 @@ const PRESETS = [
 ];
 SHEETS.presets = sh => `${sheetHead('Готовые программы', 'Одним нажатием')}<div class="sheet-body">
   <p class="fine" style="margin-top:0">Выберите набор: он появится в ваших программах. Подходы, повторы и упражнения потом меняются как обычно.</p>
+  <button class="pan-quick" data-act="panOpen"><span><b>Пантера</b><small>Пн · Вт · Чт · Пт — верх и низ</small></span>${icon('chevron')}</button>
   <div class="preset-list">${PRESETS.map(p => { const open = sh.o === p.id;
     return `<div class="preset${open ? ' open' : ''}"><button class="preset-h" data-act="presetToggle" data-id="${p.id}" aria-expanded="${open}"><span><b>${esc(p.name)}</b><small>${esc(p.sub)} · ${esc(p.lvl)}</small></span>${icon('chevron')}</button>${open ? `<div class="preset-b">${p.days.map(([n, items]) => `<div class="preset-d"><b>${esc(n)}</b><ol>${items.map(([id, s, r]) => `<li>${esc(exById(id).name)} <span>${r ? s + '×' + r : s + ' ' + plural(s, ['подход', 'подхода', 'подходов'])}</span></li>`).join('')}</ol></div>`).join('')}<button class="btn btn-primary btn-block" data-act="presetAdd" data-id="${p.id}">Добавить в мои программы</button></div>` : ''}</div>`; }).join('')}</div></div>`;
 /* weekly summary */
@@ -5668,6 +5685,114 @@ Object.assign(A, {
   },
   coachWeek: () => { S.sheets = []; go('coach'); coachSend(AI_QUICK[0][2], 'week'); },
 });
+/* 3.6 · Пантера. Номера относятся к иллюстрациям программы, а не к маркировке в зале. */
+let panLink = location.hash === '#pantera';
+window.addEventListener('hashchange', () => { if (location.hash === '#pantera') { panLink = true; render(); } });
+const PANTERA = [
+  { d:1, title:'Верх А', items:[
+    ['smith-bench', 3, '6-10', 180, 'Если Смит занят, жим от груди в тренажёре №5.'],
+    ['lat-pulldown', 3, '8-12', 120, '№1 · Тяните локти вниз без раскачивания.'],
+    ['incline-db', 2, '8-12', 120, 'Стопы на полу, гантели опускайте плавно.'],
+    ['cable-row', 2, '10-12', 120, '№2 · Сидя, тяга к поясу.'],
+    ['lateral', 2, '12-20', 90, 'Без раскачивания корпуса.'],
+    ['triceps-push', 2, '10-15', 90, '№13 · Локти у корпуса.'],
+    ['db-curl', 2, '10-15', 90, 'Если остались время и силы.', true]
+  ] },
+  { d:2, title:'Низ А', items:[
+    ['smith-squat', 3, '8-12', 180, 'Если Смит занят, гакк-присед №8.'],
+    ['db-rdl', 3, '8-12', 180, 'Таз назад, гантели близко к ногам.'],
+    ['seated-leg-curl', 2, '10-15', 90, '№10 · Не отрывайте таз от сиденья.'],
+    ['smith-calf', 3, '12-20', 90, 'Стоя, с короткой паузой вверху.'],
+    ['dead-bug', 2, '8-12', 60, 'На каждую сторону. Опускайте противоположные руку и ногу.']
+  ] },
+  { d:4, title:'Верх Б', items:[
+    ['smith-incline', 3, '8-12', 180, 'Сохраняйте один и тот же наклон скамьи.'],
+    ['machine-row', 3, '10-12', 120, '№3 · С упором грудью.'],
+    ['lat-pulldown', 2, '8-12', 120, '№1 · Тяните локти вниз без раскачивания.'],
+    ['lateral', 3, '12-20', 90, 'Замена — махи на нижнем блоке №13.'],
+    ['reverse-pec-deck', 2, '12-20', 90, '№4 · Разводите руки плавно.'],
+    ['hammer', 2, '10-15', 90, 'Кисти в нейтральном положении.'],
+    ['cable-overhead', 2, '10-15', 90, '№13 · Плавно разгибайте руки над головой.', true]
+  ] },
+  { d:5, title:'Низ Б', items:[
+    ['leg-press', 3, '10-12', 180, '№7 · Платформа 45°. Таз прижат к опоре.'],
+    ['bulgarian', 2, '8-12', 120, 'На каждую ногу. Начните со слабейшей.'],
+    ['lying-leg-curl', 3, '10-15', 90, '№11 · Контролируйте возврат.'],
+    ['machine-thrust', 2, '10-15', 120, '№12 · Не переразгибайте поясницу.'],
+    ['seated-calf', 2, '12-20', 90, '№14 · Работайте в полной амплитуде.'],
+    ['cable-crunch', 2, '12-15', 90, '№13 · Плавно сближайте рёбра и таз. Не тяните руками.']
+  ] }
+];
+const panTemplate = d => S.profile.templates.find(t => t.panteraDay === d);
+const panItem = x => x.panteraDay && PANTERA.find(day => day.d === x.panteraDay)?.items.find(it => it[0] === x.ex);
+const panReps = r => String(r ?? '').replace('-', '–');
+const panRest = ([ex,,,sec]) => +S.profile.rx?.[ex] ? fmtClock(+S.profile.rx[ex]) : sec === 180 ? '2–3 мин' : ex === 'machine-thrust' ? '90–120 с' : sec === 120 ? '2 мин' : sec === 90 && !ex.endsWith('leg-curl') ? '60–90 с' : sec + ' с';
+function panSheet() {
+  const d = new Date(Date.now()).getDay();
+  return { type:'pantera', d:(PANTERA.find(day => day.d >= d) || PANTERA[0]).d };
+}
+function panTodayHTML() {
+  const installed = PANTERA.some(day => panTemplate(day.d));
+  if (!installed && S.meta?.v36seen) return '';
+  const d = new Date(Date.now()).getDay();
+  if (installed && S.profile.templates.some(t => t.id === S.profile.plan?.[d])) return '';
+  const sub = !installed ? '4 недели · Пн, Вт, Чт, Пт' : !d ? 'Сегодня отдых' : [3,6].includes(d) ? 'Ходьба или велосипед · 20–30 мин' : 'Все тренировочные дни';
+  return `<div class="pan-news"><button data-act="panOpen">${icon('today')}<span><b>${installed ? 'Пантера' : 'Новая программа «Пантера»'}</b><small>${sub}</small></span>${icon('chevron')}</button>${installed ? '' : `<button class="icon-btn" data-act="panHide" aria-label="Скрыть новость">${icon('x')}</button>`}</div>`;
+}
+function panConflict() {
+  return PANTERA.filter(({d}) => S.profile.templates.some(t => t.id === S.profile.plan?.[d] && t.panteraDay !== d));
+}
+SHEETS.pantera = sh => {
+  const day = PANTERA.find(a => a.d === sh.d), t = panTemplate(day.d);
+  const count = PANTERA.filter(a => panTemplate(a.d)).length;
+  const planned = PANTERA.every(a => panTemplate(a.d) && S.profile.plan?.[a.d] === panTemplate(a.d).id);
+  const conflicts = panConflict().map(a => WD[a.d]).join(', ');
+  const action = conflicts ? (sh.confirm ? 'Подтвердить замену' : 'Заменить дни в плане') : count === 4 ? 'Поставить в план' : count ? 'Дополнить и поставить в план' : 'Добавить в план на неделю';
+  const items = t ? t.items : day.items.map(([ex, sets, reps]) => ({ex, sets, reps}));
+  const opt = ex => day.items.find(i => i[0] === ex);
+  return `${sheetHead('Пантера', '4 недели · 4 дня · до 60 мин')}<div class="sheet-body pan-body">
+    <div class="pan-days" role="group" aria-label="Дни тренировок">${PANTERA.map(a => `<button data-act="panDay" data-d="${a.d}" aria-pressed="${day.d === a.d}"><small>${WD[a.d]}</small>${a.title}</button>`).join('')}</div>
+    <div class="pan-summary"><b>${esc(t ? t.name : WD_FULL[day.d] + ' · ' + day.title)}</b><span>${items.reduce((n,it) => n + (+it.sets || 0), 0)} подх.</span></div>
+    <ol class="pan-list">${items.map(({ex,sets,reps}) => { const it = opt(ex); return `<li><div>${esc(exById(ex).name)}<small>${it?.[5] ? '<strong>По желанию</strong> · ' : ''}${esc(it?.[4] || '')}</small></div><div>${esc(sets)}${reps ? ' × ' + esc(panReps(reps)) : ' подх.'}<small>${it ? panRest(it) : ''}</small></div></li>`; }).join('')}</ol>
+    <div class="pan-guide"><b>Разминка</b> 5–7 минут и 2–3 подводящих подхода. Оставляйте 2–3 повтора в запасе в основных упражнениях и 1–2 в изолирующих после адаптации.
+    <p>Дошли до верхней границы во всех подходах с запасом? Прибавьте минимальный шаг веса.</p>
+    <p>Ср и сб — 20–30 минут лёгкой ходьбы или велосипеда и 10 минут на подвижность. Вс — отдых.</p>
+    <p>Номера взяты из схемы программы. В зале они могут отличаться. Таймер берёт верхнюю границу отдыха, если для упражнения не задан свой интервал.</p></div>
+  </div><footer class="sheet-foot pan-foot">
+    ${t ? `<button class="btn btn-block btn-primary" data-act="startTpl" data-id="${esc(t.id)}">${icon('play','ic-f')} Начать · ${day.title}</button>` : ''}
+    ${planned ? '' : `${conflicts ? `<p class="fine">${sh.confirm ? 'Программы сохранятся. Заменить занятия в эти дни —' : 'Занятые дни —'} ${conflicts}.</p>` : '<p class="fine">В плане появятся Пн, Вт, Чт и Пт.</p>'}
+      ${conflicts && count < 4 ? '<button class="btn btn-block btn-primary" data-act="panSave">Добавить без расписания</button>' : ''}
+      <button class="btn btn-block ${t || conflicts ? 'btn-soft' : 'btn-primary'}" data-act="panSave" data-plan="1">${action}</button>`}
+  </footer>`;
+};
+Object.assign(A, {
+  panOpen: () => openSheet(panSheet()),
+  panHide: () => { ensureMeta().v36seen = true; saveMeta(); render(); },
+  panDay: el => { top().d = +el.dataset.d; render(); },
+  panSave: el => {
+    const sh = top(), plan = !!el.dataset.plan;
+    if (sh?.type !== 'pantera') return;
+    if (plan && panConflict().length && !sh.confirm) { sh.confirm = true; render(); return; }
+    for (const {d, title, items} of PANTERA) {
+      let t = panTemplate(d);
+      if (!t) {
+        t = { id:uid(), panteraDay:d, name:`${WD[d][0].toUpperCase()+WD[d][1]} · ${title} · Пантера`, items:items.map(([ex,sets,reps]) => ({ex,sets,reps})) };
+        S.profile.templates.push(t);
+      }
+      if (plan) (S.profile.plan ||= {})[d] = t.id;
+    }
+    ensureMeta().v36seen = true; saveMeta(); saveProfile(); flush(); S.sheets = []; sfx('goal');
+    go('today'); window.scrollTo(0,0); toast(plan ? 'Пантера в плане на неделю' : 'Пантера в ваших программах');
+  }
+});
+function panHint(x, last) {
+  const it = panItem(x); if (!it) return '';
+  const ws = last?.all.filter(s => !s.warm) || [], n = x.sets.filter(s => !s.warm).length;
+  const max = Number(panReps(x.target).split('–').pop());
+  const up = max > 0 && n > 0 && ws.length >= n && ws.every(s => +s.r >= max && +s.rir >= 1 && +s.w > 0 && +s.w === +ws[0].w);
+  const reserve = it[3] >= 120 || x.ex === 'dead-bug' ? '2–3' : '1–2';
+  return `<div class="pan-hint"><b>${it[5] ? 'По желанию · ' : ''}${n}${x.target ? ' × ' + esc(panReps(x.target)) : ' подх.'}</b> · запас ${reserve} · отдых ${panRest(it)}<small>${esc(it[4])}</small>${up ? '<small>В прошлый раз все подходы с запасом. Можно добавить минимальный шаг веса.</small>' : ''}</div>`;
+}
 /* ================= events ================= */
 document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (!el || el.disabled) return; const fn = A[el.dataset.act]; if (fn) { e.preventDefault(); SFXN.n = 0; fn(el, e); if (!SFXN.n) sfx(el.dataset.act === 'nav' ? 'tab' : el.dataset.act === 'closeSheet' ? 'close' : el.getAttribute('role') === 'switch' ? 'toggle' : 'tap'); } });
 // buttons without data-act, checkboxes and selects get the same soft sound (the data-act handler above already plays its own)

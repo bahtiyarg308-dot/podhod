@@ -1,0 +1,27 @@
+/* Пантера */
+.pan-news{display:flex;align-items:center;margin:0 0 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);padding-right:4px}
+.pan-news>button:first-child{display:flex;align-items:center;gap:12px;padding:13px;text-align:left;flex:1;min-width:0}
+.pan-news>button:first-child>.ic:first-child{color:var(--accent);flex:none}
+.pan-news span{flex:1;line-height:1.35;font-size:14px}
+.pan-news small,.pan-list small,.pan-hint small{display:block;color:var(--ink-2);font:400 12.5px/1.35 var(--f-body,sans-serif);margin-top:3px}
+.pan-days{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.pan-days button{padding:9px 0;text-align:center;border-radius:12px;background:var(--surface);border:1px solid var(--line);font-size:13px;font-weight:600;white-space:nowrap}
+.pan-days small{display:block;font:500 10px var(--f-mono);text-transform:uppercase;margin-bottom:4px}
+.pan-days button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.pan-summary,.pan-list li{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.pan-summary{margin:18px 0 4px;font-size:16px}
+.pan-summary span,.pan-list li>div+div{font:500 11.5px var(--f-mono);white-space:nowrap;text-align:right}
+.pan-summary span{color:var(--ink-2)}
+.pan-list{padding:0;margin:0;list-style:none}
+.pan-list li{padding:11px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.3;font-weight:500;overflow-wrap:anywhere}
+.pan-list small{color:var(--ink-2)}
+.pan-list strong,.pan-hint b{color:var(--ink)}
+.pan-guide{padding:14px 0 0;font-size:13px;line-height:1.5;color:var(--ink-2)}
+.pan-guide p{margin:8px 0 0}
+.pan-foot{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.pan-foot .fine{margin:0;text-align:center}
+.pan-hint{margin:0 0 10px;background:var(--accent-soft);padding:10px 12px;border-radius:12px;color:var(--ink-2);font-size:13px;line-height:1.45}
+.pan-hint b{font-weight:600}
+.pan-quick{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin-bottom:10px;padding:12px 14px;background:var(--accent-soft);border-radius:var(--r);text-align:left}
+.pan-quick small{display:block;font-size:12.5px;font-weight:400;margin-top:3px;color:var(--ink-2)}
+.pan-quick .ic{flex:none}

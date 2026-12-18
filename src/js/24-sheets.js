@@ -185,7 +185,7 @@ SHEETS.tpl = sh => {
   const d = sh.draft;
   const items = d.items.map((it, i) => { const ex = exById(it.ex); const unit = ex.kind === 'time' ? 'сек' : ex.kind === 'cardio' ? 'мин' : 'повт'; return `${swOpen('ti', i)}<div class="tpl-item"><div class="tpl-ex"><b>${esc(ex.name)}</b><span>${MUSCLES[ex.muscle] || ''}</span></div>
     <div class="stepper"><button data-act="tplSets" data-i="${i}" data-d="-1" aria-label="Меньше подходов">−</button><span>${it.sets}×</span><button data-act="tplSets" data-i="${i}" data-d="1" aria-label="Больше подходов">+</button></div>
-    <label class="tpl-rw"><input class="field tpl-r" id="tpl-r-${i}" data-in="tplReps" data-i="${i}" inputmode="numeric" autocomplete="off" value="${esc(it.reps ?? '')}" placeholder="—" aria-label="Цель, ${unit}"><span>${unit}</span></label>
+    <label class="tpl-rw"><input class="field tpl-r" id="tpl-r-${i}" data-in="tplReps" data-i="${i}" inputmode="${d.panteraDay && unit === 'повт' ? 'text' : 'numeric'}" autocomplete="off" value="${esc(it.reps ?? '')}" placeholder="—" aria-label="Цель, ${unit}"><span>${unit}</span></label>
     <button class="icon-btn" data-act="tplItemDel" data-i="${i}" aria-label="Убрать упражнение">${icon('x')}</button></div>${swClose()}`; }).join('');
   return `${sheetHead(sh.isNew ? 'Новая программа' : 'Программа')}<div class="sheet-body">
     <label class="lbl">Название<input class="field" id="tpl-name" data-in="tplName" value="${esc(d.name)}" placeholder="Например, Верх А или Ноги и ягодицы" autocomplete="off"></label>

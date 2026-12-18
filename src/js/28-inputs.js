@@ -12,7 +12,13 @@ const IN = {
   pickQ: el => { const sh = top(); sh.q = el.value; sh.creating = false; const l = $('#pick-list'); if (l) { const tmp = document.createElement('div'); tmp.innerHTML = pickList(sh); morphChildren(l, tmp); l.scrollTop = 0; } },
   finNote: el => { top().note = el.value; },
   tplName: el => { top().draft.name = el.value; },
-  tplReps: el => { const v = parseNum(el.value); top().draft.items[+el.dataset.i].reps = v == null ? null : Math.round(v); },
+  tplReps: el => {
+    const d = top().draft, it = d.items[+el.dataset.i], raw = el.value.trim();
+    if (d.panteraDay && /[-–—]/.test(raw)) {
+      it.reps = raw.replace(/[–—]/g, '-').replace(/\s/g, ''); return;
+    }
+    const v = parseNum(raw); it.reps = v == null ? null : Math.round(v);
+  },
   npName: el => { top().newName = el.value; },
   syncToken: el => { top().token = el.value; },
   syncCode: el => { top().code = el.value; },

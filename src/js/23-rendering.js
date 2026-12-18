@@ -16,6 +16,10 @@ function render0() {
   else if (S.metaLoaded && S.meta && !S.meta.v27seen && ready() && !S.sheets.length && !S.active) { S.meta.v27seen = true; S.meta.v271seen = true; S.meta.v28seen = true; saveMeta(); S.sheets.push({ type:'news27', key:uid() }); }
   else if (S.metaLoaded && S.meta && !S.meta.v271seen && ready() && !S.sheets.length && !S.active) { S.meta.v271seen = true; S.meta.v28seen = true; saveMeta(); S.sheets.push({ type:'news271', key:uid() }); }
   else if (S.metaLoaded && S.meta && !S.meta.v28seen && ready() && !S.sheets.length && !S.active) { S.meta.v28seen = true; saveMeta(); if (!cloudOn()) S.sheets.push({ type:'news28', key:uid() }); }
+  if (panLink && S.metaLoaded && S.meta && ready() && !S.sheets.length && !S.active && !S.editing && gateOk()) {
+    panLink = false; S.sheets.push({ ...panSheet(), key:uid() });
+    try { history.replaceState(null, '', '#today'); } catch (e) { /* hash blocked */ }
+  }
   if (S.view === 'chat' && S.metaLoaded && !pairOn()) S.view = 'today';
   const main = $('#main');
   const vk = [S.view, S.pid, S.view === 'today' && S.active ? 'live:' + S.active.id : '', S.view === 'editor' && S.editing ? S.editing.id : '', ready() ? 'r' : 'l'].join('|');
@@ -145,14 +149,14 @@ function viewToday() {
     ${dbgHTML()}${hungerHTML()}${heroMini()}${dayCardHTML()}
     <section class="week" aria-label="Эта неделя">${days}</section>
     <p class="week-sum">${sum}</p>
-    ${planTodayHTML()}<button class="btn btn-primary btn-lg btn-block start" data-act="startEmpty">${icon('play', 'ic-f')} Начать тренировку</button>
+    ${panTodayHTML()}${planTodayHTML()}<button class="btn btn-primary btn-lg btn-block start" data-act="startEmpty">${icon('play', 'ic-f')} Начать тренировку</button>
     ${habCardHTML()}
     ${reportBanner()}${weekBanner()}${bannersHTML()}
     ${supCardHTML()}
     ${recCardHTML()}
     ${pairCard()}
     <section class="sec"><div class="sec-head"><h2 class="h2">Программы</h2>${S.profile.templates.length ? `<button class="btn btn-sm btn-ghost" data-act="planOpen">${icon('today')} План недели</button>` : ''}</div>
-      <div class="progs">${tpls.map(progCard).join('')}<button class="prog prog-new" data-act="tplNew">${icon('plus')}<span>Новая программа</span><small>Набор упражнений с подходами, чтобы начинать тренировку в одно касание</small></button><button class="prog prog-new" data-act="presetsOpen">${icon('log')}<span>Готовые программы</span><small>Фулбоди, верх/низ, тяни-толкай, дома</small></button></div>
+      <div class="progs">${tpls.map(progCard).join('')}<button class="prog prog-new" data-act="tplNew">${icon('plus')}<span>Новая программа</span><small>Набор упражнений с подходами, чтобы начинать тренировку в одно касание</small></button><button class="prog prog-new" data-act="presetsOpen">${icon('log')}<span>Готовые программы</span><small>Пантера, фулбоди, верх/низ и другие</small></button></div>
     </section>
     ${last ? `<section class="sec"><div class="sec-head"><h2 class="h2">Последняя тренировка</h2><button class="btn btn-sm btn-ghost" data-act="nav" data-v="log">Весь журнал ${icon('chevron')}</button></div><ul>${jrow(last, 0)}</ul></section>` : firstRun()}`;
 }
@@ -205,6 +209,7 @@ function editorHTML(w, mode) {
   return `<div class="editor">${bar}
     <input id="w-title" class="ed-title" data-in="title" value="${esc(w.title || '')}" placeholder="${mode === 'active' ? 'Тренировка' : 'Название'}" aria-label="Название тренировки" autocomplete="off" enterkeyhint="done">
     ${when}
+    ${mode === 'active' && w.exercises.some(panItem) ? '<p class="fine">Разминка 5–7 мин и 2–3 подводящих подхода. Номера — по схеме программы.</p>' : ''}
     <div class="ed-stats"><div><b id="st-vol">${ton(st.vol)}</b><span>объём</span></div><div><b id="st-sets">${st.sets}</b><span>${mode === 'active' ? 'подходов сделано' : 'подходов'}</span></div><div class="${prs.size ? 'is-pr' : ''}"><b id="st-pr" class="${S.bumpPr ? 'bump' : ''}">${prs.size}</b><span>${plural(prs.size, ['рекорд','рекорда','рекордов'])}</span></div></div>
     ${w.exercises.length ? '' : `<div class="ed-empty">Добавьте первое упражнение. Если вы уже его делали, рядом с каждым подходом будет виден прошлый результат.</div>`}
     <div class="xlist">${w.exercises.map((x, xi) => xcardHTML(w, x, xi, prs)).join('')}</div>
@@ -237,10 +242,10 @@ function xcardHTML(w, x, xi, prs) {
   const ss = ssOf(w, xi);
   return `<article class="xcard${ss ? ' ss' + (ss.first ? ' ss-first' : '') + (ss.last ? ' ss-last' : '') : ''}" data-key="x-${x.k}">
     <div class="x-head"><div>${ss ? `<span class="ss-tag">${icon('link')} Суперсет ${ss.letter}</span>` : ''}<h3 class="x-name">${esc(ex.name)}</h3><p class="x-sub">${esc(sub)}</p></div><button class="icon-btn" data-act="exMenu" data-x="${xi}" aria-label="Действия с упражнением">${icon('more', 'ic-f')}</button></div>
-    ${hintHTML(x, xi, ex, last)}
+    ${panItem(x) ? panHint(x, last) : hintHTML(x, xi, ex, last)}
     ${x.note != null ? `<div class="x-note"><textarea class="field" id="xn-${x.k}" data-in="exNote" data-x="${xi}" placeholder="Заметка: техника, ощущения, настройки тренажёра" aria-label="Заметка к упражнению">${esc(x.note)}</textarea></div>` : ''}
     <div class="sets"><div class="set-row set-hd" aria-hidden="true"><span>#</span><span>Прошлый</span><span>${K.f[0][1]}</span><span>${K.f[1][1]}</span><span></span><span></span></div>${rows}</div>
-    <div class="x-foot"><span class="x-btns"><button class="btn btn-sm btn-soft" data-act="setAdd" data-x="${xi}">${icon('plus')} Подход</button>${ex.kind === 'wr' && !x.sets.some(q => q.warm) ? `<button class="btn btn-sm" data-act="warmup" data-x="${xi}">${icon('flame')} Разминка</button>` : ''}<button class="btn btn-sm btn-ghost x-rest" data-act="exMenu" data-x="${xi}" aria-label="Отдых после подхода: ${fmtClock(restFor(x.ex))}. Изменить">${icon('clock')} ${fmtClock(restFor(x.ex))}</button></span><span class="x-sum" id="xs-${x.k}">${xSummary(x, ex.kind)}</span></div>
+    <div class="x-foot"><span class="x-btns"><button class="btn btn-sm btn-soft" data-act="setAdd" data-x="${xi}">${icon('plus')} Подход</button>${ex.kind === 'wr' && !x.sets.some(q => q.warm) ? `<button class="btn btn-sm" data-act="warmup" data-x="${xi}">${icon('flame')} Разминка</button>` : ''}<button class="btn btn-sm btn-ghost x-rest" data-act="exMenu" data-x="${xi}" aria-label="Отдых после подхода: ${fmtClock(restFor(x))}. Изменить">${icon('clock')} ${fmtClock(restFor(x))}</button></span><span class="x-sum" id="xs-${x.k}">${xSummary(x, ex.kind)}</span></div>
     ${plates}
   </article>`;
 }

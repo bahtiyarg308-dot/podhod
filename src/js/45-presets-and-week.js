@@ -20,6 +20,7 @@ const PRESETS = [
 ];
 SHEETS.presets = sh => `${sheetHead('Готовые программы', 'Одним нажатием')}<div class="sheet-body">
   <p class="fine" style="margin-top:0">Выберите набор: он появится в ваших программах. Подходы, повторы и упражнения потом меняются как обычно.</p>
+  <button class="pan-quick" data-act="panOpen"><span><b>Пантера</b><small>Пн · Вт · Чт · Пт — верх и низ</small></span>${icon('chevron')}</button>
   <div class="preset-list">${PRESETS.map(p => { const open = sh.o === p.id;
     return `<div class="preset${open ? ' open' : ''}"><button class="preset-h" data-act="presetToggle" data-id="${p.id}" aria-expanded="${open}"><span><b>${esc(p.name)}</b><small>${esc(p.sub)} · ${esc(p.lvl)}</small></span>${icon('chevron')}</button>${open ? `<div class="preset-b">${p.days.map(([n, items]) => `<div class="preset-d"><b>${esc(n)}</b><ol>${items.map(([id, s, r]) => `<li>${esc(exById(id).name)} <span>${r ? s + '×' + r : s + ' ' + plural(s, ['подход', 'подхода', 'подходов'])}</span></li>`).join('')}</ol></div>`).join('')}<button class="btn btn-primary btn-block" data-act="presetAdd" data-id="${p.id}">Добавить в мои программы</button></div>` : ''}</div>`; }).join('')}</div></div>`;
 /* weekly summary */
