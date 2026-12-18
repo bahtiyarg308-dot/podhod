@@ -1624,6 +1624,62 @@ html[data-oled="1"][data-look="noir"]:not([data-theme="light"]){--bg:#000;--surf
 @keyframes fx-medal{from{transform:perspective(280px) rotateX(90deg) scale(.7);opacity:0}}
 @keyframes fx-spark{from{transform:rotate(var(--angle)) translateY(-13px);opacity:1}to{transform:rotate(var(--angle)) translateY(calc(-1 * var(--reach))) scaleY(.2);opacity:0}}
 @keyframes fx-ring{from{transform:scale(.7);opacity:1}to{transform:scale(2.4);opacity:0}}
+/* Exercise technique, including short mobile screens and landscape playback. */
+.gym-open{font:inherit;text-align:left;overflow-wrap:anywhere;min-height:32px;max-width:100%}
+.gym-open span{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;vertical-align:middle;font:550 10px var(--f-mono);padding:4px 6px;border-radius:6px;color:var(--ink);background:var(--accent-soft);margin-left:7px}
+.gym-open .ic{width:12px;height:12px;color:var(--accent)}
+.x-head>div:first-child,.pan-list li>div:first-child{min-width:0}
+.sheet-body.gym-body{padding:7px clamp(12px,4vw,20px) 25px;overflow-x:hidden}
+.gym-body .gym-choose{display:grid;gap:8px;font-size:13px;margin:6px 0 14px}
+.gym-choose select{width:100%;min-width:0}
+.gym-tabs{display:grid;grid-template-columns:1fr 1fr;padding:3px;background:var(--surface-2);border-radius:11px;margin:0 0 12px}
+.gym-tabs button{font:500 clamp(12px,3.55vw,14px)/1.2 var(--f-body);min-height:39px;border-radius:9px;color:var(--ink-2);text-align:center}
+.gym-tabs [aria-pressed=true]{color:var(--ink);background:color-mix(in srgb,var(--ink) 13%,var(--surface-2));box-shadow:0 1px 5px #0001}
+.gym-stage{position:relative;width:100%;height:clamp(219px,74vw,368px);max-height:47vh;isolation:isolate;border-radius:15px 15px 0 0;overflow:hidden;background:radial-gradient(ellipse at 50% 43%,#363e4c,#1c2028 73%,#171a1f);color:#fff}
+.gym-stage:before{content:"";position:absolute;inset:30% -40% -55%;transform:perspective(310px) rotateX(68deg) rotateZ(-34deg);background-image:linear-gradient(to right,#cddcfa10 1px,transparent 1px),linear-gradient(to bottom,#cddcfa10 1px,transparent 1px);background-size:35px 35px;mask-image:radial-gradient(ellipse,#000,transparent 70%);pointer-events:none}
+.gym-stage canvas{display:block;position:relative;width:100%;height:100%;cursor:grab;touch-action:none;user-select:none;-webkit-touch-callout:none;filter:drop-shadow(0 5px 5px #03081640)}
+.gym-stage canvas:active{cursor:grabbing}
+.gym-stage canvas:focus-visible{outline:2px solid #90d9ff;outline-offset:-3px}
+.gym-badge,.gym-reset{position:absolute;background:#090e17ab;color:#fff;border:1px solid #ffffff26;display:flex;align-items:center;justify-content:center}
+.gym-badge{bottom:9px;left:9px;border-radius:8px;padding:7px 10px;font:450 12px var(--f-body);pointer-events:none}
+.gym-reset{top:10px;right:10px;width:39px;height:39px;font:23px system-ui;border-radius:50%}
+.gym [hidden]{display:none!important}
+.gym-controls{display:flex;align-items:center;background:#191b20;color:#fff;border-radius:0 0 15px 15px;padding:0 4px;gap:2px;min-height:48px}
+.gym-controls button{display:grid;place-items:center;min-height:46px;min-width:43px;flex-shrink:0;text-align:center}
+.gym-controls button svg{width:21px;height:21px}
+.gym-controls button[data-gctrl=speed]{width:55px;font:500 12px var(--f-mono)}
+.gym-controls>span{font-size:14px;padding-left:13px;flex:1}
+.gym-controls input{border:0;outline-offset:1px;height:42px;width:0;min-width:0;flex:1;cursor:pointer;appearance:none;background:linear-gradient(to right,#ff5969 var(--pos,0%),#4a505b var(--pos,0%)) center/100% 4px no-repeat;padding:0;margin:0 2px;touch-action:pan-y}
+.gym-controls input::-webkit-slider-thumb{appearance:none;width:13px;height:13px;background:#fff;border-radius:50%}
+.gym-controls input::-moz-range-thumb{width:13px;height:13px;background:#fff;border:0;border-radius:50%}
+.gym-key{display:flex;align-items:baseline;color:var(--ink-2);font:400 12.5px/1.45 var(--f-body);gap:8px;padding:11px 3px 4px}
+.gym-key i{flex:none;width:8px;height:8px;border-radius:50%;background:#ff586b}
+.gym-detail .gym-key i{background:#50c4e7}
+.gym-title{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:15px 0 9px;text-transform:uppercase}
+.gym-title b{font:550 21px/1.2 var(--f-display)}
+.gym-title span{max-width:52%;text-align:right;font:550 11px/1.4 var(--f-body);letter-spacing:.07em;color:var(--accent)}
+.gym-steps{list-style:none;padding:0;margin:0 0 12px}
+.gym-steps li{display:flex;gap:12px;align-items:center;padding:13px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.43;color:var(--ink-2)}
+.gym-steps i{display:grid;place-items:center;width:29px;height:29px;border-radius:50%;background:var(--surface-2);flex:none;font:500 12px var(--f-mono)}
+.gym-steps strong{display:block;color:var(--ink);font-weight:550;margin-bottom:3px;font-size:15px}
+.gym-steps .is-current{color:var(--ink)}
+.gym-steps .is-current strong{color:var(--accent)}
+.gym-steps .is-current i{color:var(--accent-ink);background:var(--accent)}
+.gym-error{padding:13px 15px;background:var(--surface-2);border-radius:12px;font-size:14px;margin-bottom:12px}
+.gym-error p{margin:5px 0 0;line-height:1.45;color:var(--ink-2)}
+.gym-more{border-bottom:1px solid var(--line)}
+.gym-more summary{cursor:pointer;padding:15px 0;font-weight:500;line-height:1.35}
+#sheet-root .sheet.gym-big{inset:0!important;transform:none!important;animation:none!important;max-height:100%;width:100%;border-radius:0;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);background:#101116}
+.sheet.gym-big .sheet-body{padding:0;overflow:hidden}
+.gym-big .gym-body>:not(.gym),.gym-big .gym>:not(.gym-view),.gym-big .sheet-head,.gym-big .grab{display:none}
+.gym-big .gym,.gym-big .gym-view{height:100%}
+.gym-big .gym-view{display:flex;flex-direction:column;justify-content:center}
+.gym-big .gym-stage{flex:1;max-height:none;min-height:0;border-radius:0}
+.gym-big .gym-key{color:#ebecf1;padding:9px 16px}
+.gym-big .gym-tabs{margin:5px auto;width:min(440px,97%)}
+.gym-big .gym-controls{border-radius:0}
+.gym-big [data-gctrl=expand]{color:#86e1ff;transform:scale(.8)}
+@media(max-height:480px){.gym-big .gym-key{display:none}.gym-big .gym-tabs{margin:0 auto}.gym-big .gym-tabs button{min-height:31px}}
 </style>
 </head>
 <body>
@@ -1642,7 +1698,7 @@ html[data-oled="1"][data-look="noir"]:not([data-theme="light"]){--bg:#000;--surf
 <div id="sheet-root"></div>
 <input type="file" id="imp-file" accept=".json,application/json" data-ch="imp" hidden>
 
-<script src="app.js?v=4f3ee23e27"></script>
+<script src="app.js?v=139ee1b05b"></script>
 <script>window.__podhod||document.body.insertAdjacentHTML('beforeend','<p style="padding:28px 20px;font:16px/1.5 system-ui,sans-serif;color:#999">Не удалось загрузить приложение. Проверьте интернет и обновите страницу.</p>')</script>
 
 </body>

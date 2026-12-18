@@ -122,13 +122,7 @@ function pickList(sh) {
   }
   return (rows || `<p class="muted" style="padding:16px 2px">Ничего не нашлось. Попробуйте часть слова: «жим», «прис», «бицепс».</p>`) + create;
 }
-SHEETS.tech = sh => {
-  const ex = exById(sh.id), t = TECH[sh.id], m = musOf(sh.id), stretch = ex.muscle === 'stretch';
-  return `${sheetHead(esc(ex.name), `${MUSCLES[ex.muscle] || ''} · ${EQUIP[ex.equip] || ''}`)}<div class="sheet-body">
-    ${!stretch && Object.keys(m).length ? `<div class="ex-map">${anatSVG(k => heatCls(m[k]), k => `${MUS[k][0]}${m[k] ? (m[k] >= .75 ? ' · главная' : ' · помогает') : ''}`, { cls:'mid', label:'Мышцы упражнения' })}${musListHTML(m)}</div>` : ''}
-    ${t ? `<b class="tech-h">Техника</b><ol class="tech">${t.map(c => `<li>${esc(c)}</li>`).join('')}</ol>` : '<p class="fine" style="margin-top:0">Для своих упражнений подсказок нет. Запишите ориентиры в заметку к упражнению — она сохранится в тренировке.</p>'}
-    <div class="hint">${icon('shield')}<span><b>Общее правило.</b> Рабочий вес — тот, с которым остаётся 1–3 повтора в запасе и техника не ломается. Боль в суставах — сигнал остановиться и снизить вес.</span></div></div>`;
-};
+SHEETS.tech = sh => gymSheet(sh);
 SHEETS.news27 = () => `${sheetHead('Что нового', 'Версия ' + APP_VERSION)}<div class="sheet-body">
   <div class="ex-map">${anatSVG(k => heatCls(musOf('squat')[k]), null, { cls:'mid' })}</div>
   <ul class="pr-list news">

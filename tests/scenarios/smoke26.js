@@ -48,7 +48,7 @@ const W = +(process.env.W || 375), SCHEME = process.env.SCHEME || 'dark';
     await fill(2); await tap('.xcard:nth-of-type(2) .set-row:not(.set-hd):has(.set-n:not(.warm)) [data-act="setDone"]'); await p.waitForTimeout(500);
     console.log('after set in A2: rest:', await p.evaluate(() => { const t = document.getElementById('rest-time'); return t && t.textContent; }));
     await shot('05-superset');
-    await tap('.xcard:nth-of-type(1) [data-act="exMenu"]'); await tap('[data-act="techOpen"]'); await shot('06-tech'); await esc();
+    await tap('.xcard:nth-of-type(1) [data-act="exMenu"]'); await tap('#sheet-root [data-act="techOpen"]'); await shot('06-tech'); await esc();
     await tap('.ed-bar [data-act="finishOpen"]'); await tap('[data-act="finishSave"]'); await p.waitForTimeout(700); await esc(); await tap('.tab[data-v="today"]'); await tap('[data-act="dbgWorkout"]'); await p.waitForTimeout(700);
     for (let i = 0; i < 3; i++) { if (await p.$('.rank-hero, .grow-hero')) { await p.keyboard.press('Escape'); await p.waitForTimeout(300); } }
     const chestBtn = await p.$('[data-act="chestOpenFor"]');

@@ -15,7 +15,7 @@ function swipeTab(dir) {
   const scrolledY = (el, stop) => { for (let e = el; e && e !== stop && e !== document.body; e = e.parentElement) { if (e.scrollHeight > e.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(e).overflowY) && e.scrollTop > 0) return true; } return false; };
   const snap = s => { if (!s) return; s.style.transition = 'transform .25s cubic-bezier(.2,.8,.2,1)'; s.style.transform = ''; setTimeout(() => { s.style.transition = ''; }, 280); };
   document.addEventListener('touchstart', e => {
-    const tp = top(); if (e.touches.length !== 1 || (tp && tp.gate)) { t = null; return; }
+    const tp = top(); if (e.target.closest?.("[data-gym]") || e.touches.length !== 1 || (tp && tp.gate)) { t = null; return; }
     const p = e.touches[0];
     t = { x:p.clientX, y:p.clientY, at:performance.now(), el:e.target, mode:null, dx:0, dy:0, sheet:tp ? $('#sheet-root .sheet') : null };
   }, { passive:true });

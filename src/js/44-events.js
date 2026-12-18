@@ -15,6 +15,7 @@ document.addEventListener('focusin', e => {
   const pl = document.getElementById('pl-' + c.x.k); if (pl) pl.innerHTML = platesHTML(num(c.s.w) ?? ghost(c.w, c.x, c.si, c.ex.kind).w ?? 0, S.profile.bar);
 });
 document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && document.querySelector('.gym-big')) { document.querySelector('.gym-big [data-gctrl="expand"]')?.click(); return; }
   if (e.key === 'Escape' && S.sheets.length) { closeSheet(); return; }
   const el = e.target;
   if (e.key === 'Enter' && el.dataset && el.dataset.in === 'set') {

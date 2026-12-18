@@ -112,7 +112,7 @@ SHEETS.news26 = () => `${sheetHead('Что нового', 'Версия ' + APP_
     <li>${icon('today')}<span><b>План на неделю</b> — расставьте программы по дням; на главной будет «По плану сегодня» с кнопкой «Начать»</span></li>
     <li>${icon('link')}<span><b>Суперсеты</b> — объедините упражнения: после подхода приложение подскажет следующее, а отдых начнётся в конце круга</span></li>
     <li>${icon('clock')}<span><b>Свой отдых</b> — для каждого упражнения: присед 3 минуты, махи 45 секунд</span></li>
-    <li>${icon('help')}<span><b>Техника</b> — подсказки для всех 56 встроенных упражнений: меню «⋯» у упражнения</span></li>
+    <li>${icon('help')}<span><b>Техника</b> — подсказки для всех встроенных упражнений: меню «⋯» у упражнения</span></li>
   </ul></div><footer class="sheet-foot"><button class="btn btn-primary btn-block" data-act="closeSheet">Готово</button></footer>`;
 Object.assign(A, {
   techOpen: el => openSheet({ type:'tech', id:el.dataset.id }),

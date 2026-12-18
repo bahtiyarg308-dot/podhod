@@ -243,7 +243,7 @@ function xcardHTML(w, x, xi, prs) {
   const plates = ex.equip === 'barbell' ? `<div class="plates" id="pl-${x.k}">${platesHTML(topWeight(w, x, ex.kind), S.profile.bar)}</div>` : '';
   const ss = ssOf(w, xi);
   return `<article class="xcard${ss ? ' ss' + (ss.first ? ' ss-first' : '') + (ss.last ? ' ss-last' : '') : ''}" data-key="x-${x.k}">
-    <div class="x-head"><div>${ss ? `<span class="ss-tag">${icon('link')} Суперсет ${ss.letter}</span>` : ''}<h3 class="x-name">${esc(ex.name)}</h3><p class="x-sub">${esc(sub)}</p></div><button class="icon-btn" data-act="exMenu" data-x="${xi}" aria-label="Действия с упражнением">${icon('more', 'ic-f')}</button></div>
+    <div class="x-head"><div>${ss ? `<span class="ss-tag">${icon('link')} Суперсет ${ss.letter}</span>` : ''}<h3 class="x-name">${gymButton(x.ex,ex.name)}</h3><p class="x-sub">${esc(sub)}</p></div><button class="icon-btn" data-act="exMenu" data-x="${xi}" aria-label="Действия с упражнением">${icon('more', 'ic-f')}</button></div>
     ${panItem(x) ? panHint(x, last) : hintHTML(x, xi, ex, last)}
     ${x.note != null ? `<div class="x-note"><textarea class="field" id="xn-${x.k}" data-in="exNote" data-x="${xi}" placeholder="Заметка: техника, ощущения, настройки тренажёра" aria-label="Заметка к упражнению">${esc(x.note)}</textarea></div>` : ''}
     <div class="sets"><div class="set-row set-hd" aria-hidden="true"><span>#</span><span>Прошлый</span><span>${K.f[0][1]}</span><span>${K.f[1][1]}</span><span></span><span></span></div>${rows}</div>

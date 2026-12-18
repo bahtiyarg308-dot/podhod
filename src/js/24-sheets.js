@@ -10,6 +10,7 @@ const closeOnly = () => `<header class="sheet-head" style="justify-content:flex-
 let closeTok = 0;
 function renderSheet() {
   const root = $('#sheet-root'), t = top();
+  if (t?.type !== 'tech') gymMount(null);
   document.body.classList.toggle('gated', !!(t && t.gate));
   if (!t) {
     document.body.classList.remove('locked');
@@ -31,6 +32,7 @@ function renderSheet() {
     if (t.type === 'done' && (t.prs || t.lvlUp || (t.newBadges && t.newBadges.length))) setTimeout(() => confetti(window.innerWidth / 2, window.innerHeight * .3, t.lvlUp ? 150 : 100), 450);
   }
   document.body.classList.add('locked');
+  if (t.type === 'tech') gymMount(root.querySelector('[data-gym]'));
 }
 function bindDrag(sheet) {
   if (!sheet || sheet.dataset.gate) return;

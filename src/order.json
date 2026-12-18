@@ -42,6 +42,7 @@
   "css/39-coach.css",
   "css/40-pantera.css",
   "css/41-motion.css",
+  "css/42-tech.css",
   "body.html",
   "js/00-start.js",
   "js/01-helpers.js",
@@ -93,6 +94,8 @@
   "js/48-ai-coach.js",
   "js/49-pantera.js",
   "js/50-motion.js",
+  "js/51-tech-scene.js",
+  "js/52-tech-view.js",
   "js/44-events.js",
   "tail.html"
 ]

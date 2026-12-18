@@ -66,7 +66,7 @@ SHEETS.pantera = sh => {
   return `${sheetHead('Пантера', '4 недели · 4 дня · до 60 мин')}<div class="sheet-body pan-body">
     <div class="pan-days" role="group" aria-label="Дни тренировок">${PANTERA.map(a => `<button data-act="panDay" data-d="${a.d}" aria-pressed="${day.d === a.d}"><small>${WD[a.d]}</small>${a.title}</button>`).join('')}</div>
     <div class="pan-summary"><b>${esc(t ? t.name : WD_FULL[day.d] + ' · ' + day.title)}</b><span>${items.reduce((n,it) => n + (+it.sets || 0), 0)} подх.</span></div>
-    <ol class="pan-list">${items.map(({ex,sets,reps}) => { const it = opt(ex); return `<li><div>${esc(exById(ex).name)}<small>${it?.[5] ? '<strong>По желанию</strong> · ' : ''}${esc(it?.[4] || '')}</small></div><div>${esc(sets)}${reps ? ' × ' + esc(panReps(reps)) : ' подх.'}<small>${it ? panRest(it) : ''}</small></div></li>`; }).join('')}</ol>
+    <ol class="pan-list">${items.map(({ex,sets,reps}) => { const it = opt(ex); return `<li><div>${gymButton(ex,exById(ex).name)}<small>${it?.[5] ? '<strong>По желанию</strong> · ' : ''}${esc(it?.[4] || '')}</small></div><div>${esc(sets)}${reps ? ' × ' + esc(panReps(reps)) : ' подх.'}<small>${it ? panRest(it) : ''}</small></div></li>`; }).join('')}</ol>
     <div class="pan-guide"><b>Разминка</b> 5–7 минут и 2–3 подводящих подхода. Оставляйте 2–3 повтора в запасе в основных упражнениях и 1–2 в изолирующих после адаптации.
     <p>Дошли до верхней границы во всех подходах с запасом? Прибавьте минимальный шаг веса.</p>
     <p>Ср и сб — 20–30 минут лёгкой ходьбы или велосипеда и 10 минут на подвижность. Вс — отдых.</p>
