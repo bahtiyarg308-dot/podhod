@@ -188,6 +188,7 @@ const A = {
     } else { buzz(12); sfx('set'); }
     if (isLive(w)) { const nx = !s.warm && w.exercises[xi + 1] && x.ss && w.exercises[xi + 1].ss === x.ss ? xi + 1 : null; if (nx != null) ssGo(w, nx); else { const r = restFor(x); startRest(s.warm ? Math.min(60, r) : r); } }
     changed(); render(); S.bumpPr = false;
+    if (isLive(w)) setImpulse(xi,si,isNewPr);
   },
   setWarm: el => { const c = ctx(el); if (!c) return; c.s.warm = !c.s.warm; buzz(6); sfx('tick'); changed(); render(); },
   setDel: el => {

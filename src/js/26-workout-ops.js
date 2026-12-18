@@ -9,11 +9,13 @@ function newEx(id, w, it) {
 }
 function startWorkout(tpl, fromW) {
   if (S.active) { toast('Сначала завершите текущую тренировку'); go('today'); return; }
+  const origin = launchOrigin(tpl,fromW);
   const w = { id:uid(), title: tpl ? tpl.name : fromW ? (fromW.title || '') : '', tpl: tpl ? tpl.id : fromW ? (fromW.tpl || null) : null, start:Date.now(), exercises:[] };
   if (tpl) tpl.items.forEach(it => { const nx = newEx(it.ex, w, it); if (it.ss) nx.ss = it.ss; if (tpl.panteraDay) nx.panteraDay = tpl.panteraDay; w.exercises.push(nx); });
   if (fromW) fromW.exercises.forEach(x => w.exercises.push({ k:uid(), ex:x.ex, sets:x.sets.filter(s => valid(s, exById(x.ex).kind)).map(s => (s.warm ? { warm:true } : {})), target:x.panteraDay ? x.target ?? null : null, ...(x.panteraDay ? { panteraDay:x.panteraDay } : {}), ...(x.ss ? { ss:x.ss } : {}) }));
   S.active = w; S.sheets = []; saveActive(true); keepAwake(true); unlockAudio(); buzz(15); sfx('start');
   go('today'); schedulePush();
+  window.scrollTo(0,0); landWheel(origin);
 }
 function finalize(w) {
   w.exercises = (w.exercises || []).map(x => { const kind = exById(x.ex).kind; return { ...x, sets: x.sets.filter(s => valid(s, kind)).map(s => ({ ...s, done:true })) }; }).filter(x => x.sets.length);

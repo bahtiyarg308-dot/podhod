@@ -41,6 +41,7 @@
   "css/38-swipe.css",
   "css/39-coach.css",
   "css/40-pantera.css",
+  "css/41-motion.css",
   "body.html",
   "js/00-start.js",
   "js/01-helpers.js",
@@ -91,6 +92,7 @@
   "js/47-swipe-delete.js",
   "js/48-ai-coach.js",
   "js/49-pantera.js",
+  "js/50-motion.js",
   "js/44-events.js",
   "tail.html"
 ]

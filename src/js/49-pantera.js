@@ -81,7 +81,7 @@ SHEETS.pantera = sh => {
 Object.assign(A, {
   panOpen: () => openSheet(panSheet()),
   panHide: () => { ensureMeta().v36seen = true; saveMeta(); render(); },
-  panDay: el => { top().d = +el.dataset.d; render(); },
+  panDay: el => { const d = +el.dataset.d; if (top().d === d) return; top().d = d; render(); panTransition(); },
   panSave: el => {
     const sh = top(), plan = !!el.dataset.plan;
     if (sh?.type !== 'pantera') return;

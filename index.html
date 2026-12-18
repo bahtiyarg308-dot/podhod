@@ -1539,6 +1539,91 @@ html[data-oled="1"][data-look="noir"]:not([data-theme="light"]){--bg:#000;--surf
 .pan-quick{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin-bottom:10px;padding:12px 14px;background:var(--accent-soft);border-radius:var(--r);text-align:left}
 .pan-quick small{display:block;font-size:12.5px;font-weight:400;margin-top:3px;color:var(--ink-2)}
 .pan-quick .ic{flex:none}
+/* 3.7 · The same instrument on the launch button and in the workout */
+.flywheel{width:80px;height:80px;flex:none;color:var(--acc-d);display:block;transform:perspective(360px) rotateY(-26deg) rotateZ(-14deg);filter:drop-shadow(3px 6px 5px #0007);pointer-events:none}
+.fly-face{transform-box:view-box;transform-origin:50% 50%}
+.btn.btn-lg.fx-start{position:relative;isolation:isolate;overflow:hidden;justify-content:flex-start;gap:8px;min-height:76px;padding:0 88px 0 18px;font-size:clamp(16px,4.7vw,21px);line-height:1.15;text-align:left;letter-spacing:.045em}
+.fx-start span{white-space:normal;text-wrap:balance}
+.fx-start .ic{flex:none}
+.fx-start .flywheel{position:absolute;right:2px;top:50%;margin-top:-48px;width:96px;height:96px;z-index:-1}
+.fx-start:before,.plan-today.fx-plan:before{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;background:repeating-linear-gradient(116deg,transparent 0 9px,#16161a24 9px 13px);mask-image:linear-gradient(90deg,transparent 36%,#000 85%)}
+.plan-today.fx-plan{position:relative;isolation:isolate;overflow:hidden;min-height:110px;border:1px solid #ffffff24;background:radial-gradient(ellipse at 96% 28%,color-mix(in srgb,var(--acc-d) 27%,#131519),transparent 62%),linear-gradient(118deg,#111317,#202329);color:#fff;margin-bottom:3px;padding:14px 108px 14px 16px;display:grid;gap:11px;grid-template-columns:minmax(0,1fr)}
+.fx-plan.plan-today:before{background:repeating-linear-gradient(116deg,transparent 0 9px,#ffffff0c 9px 13px)}
+.fx-plan.plan-today small{color:var(--acc-d);font-weight:600;letter-spacing:.07em;margin-bottom:2px}
+.fx-plan.plan-today b{font-size:clamp(18px,5vw,23px);line-height:1.16;white-space:normal;overflow-wrap:anywhere;letter-spacing:.01em}
+.fx-plan.plan-today .btn{width:max-content;padding:0 16px;background:var(--acc-d);color:var(--acc-ink-d);min-height:36px}
+.fx-plan.plan-today .flywheel{position:absolute;right:0;top:50%;margin-top:-59px;width:118px;height:118px}
+.fx-plan.plan-today.done{min-height:78px;background:linear-gradient(110deg,#16191c,#1c2921)}
+.fx-plan.plan-today.done>.ic{position:absolute;right:24px;color:var(--acc-d)}
+.free-start{font-size:13px;font-weight:500;min-height:40px}
+@media(min-width:420px){.fx-plan.plan-today{padding:18px 150px 18px 20px}.fx-plan.plan-today .flywheel{width:150px;height:150px;right:6px;margin-top:-75px}}
+@media(max-width:350px){.btn.btn-lg.fx-start{padding-left:12px;padding-right:76px;letter-spacing:.025em;gap:5px}.fx-start .flywheel{right:-12px}.fx-plan.plan-today{padding-right:91px}.fx-plan.plan-today .flywheel{width:96px;height:96px;margin-top:-48px}}
+.ed-stats.fx-stats{display:grid;grid-template-columns:64px minmax(0,1.05fr) minmax(0,1fr) minmax(0,.92fr);align-items:center;padding:10px 6px 10px 4px;gap:2px;position:relative;background:linear-gradient(120deg,var(--accent-soft),var(--surface) 44%);border-color:color-mix(in srgb,var(--accent) 18%,var(--line))}
+.fx-stats .flywheel{width:62px;height:62px;color:var(--accent);filter:drop-shadow(0 2px 3px #0004);transform:rotate(var(--turn,-18deg))}
+.fx-stats>div{background:transparent;padding:0 4px;text-align:center;min-width:0}
+.fx-stats>div+div{border-left:1px solid var(--line)}
+.fx-stats b{font-size:20px;line-height:1.28}
+.fx-stats span{display:block;color:var(--ink-2);font-size:11.5px;line-height:1.3}
+.fx-meter{position:absolute;pointer-events:none;bottom:-1px;left:0;right:0;height:4px;background:var(--line);mask-image:linear-gradient(90deg,#000 0 calc(100% - 2px),transparent calc(100% - 2px));mask-size:calc(100% / var(--cells)) 100%}
+.fx-meter i{display:block;height:100%;background:var(--accent);transform-origin:left}
+@media(max-width:360px){.ed-stats.fx-stats{grid-template-columns:48px minmax(0,1.14fr) minmax(0,1fr) minmax(0,.96fr)}.fx-stats .flywheel{width:48px;height:48px}.fx-stats b{font-size:17px}.fx-stats span{font-size:10px}}
+@media(min-width:500px){.ed-stats.fx-stats{grid-template-columns:86px repeat(3,minmax(0,1fr))}.fx-stats .flywheel{width:80px;height:80px}.fx-stats b{font-size:24px}.fx-stats span{font-size:13px}}
+/* Keep these rules inside the user's motion preference. The static meter still works. */
+@media(prefers-reduced-motion:no-preference){
+  [data-kinetic] #main.enter{--dir:1}
+  [data-kinetic] #main.enter[data-fx=back]{--dir:-1}
+  [data-kinetic] #main.enter:not([data-fx=in]) .view>:not(.editor){animation:fx-slide .36s var(--out) backwards}
+  [data-kinetic] #main.enter:not([data-fx=in]) .view>:nth-child(2){animation-delay:24ms}
+  [data-kinetic] #main.enter:not([data-fx=in]) .view>:nth-child(n+3){animation-delay:48ms}
+  [data-kinetic] #main.enter:not([data-fx=in]) .view>:nth-child(n+5){animation-delay:72ms}
+  [data-kinetic] #main.enter .view>.editor{animation:none}
+  [data-kinetic] #main.enter .editor>*{animation:fx-ready .34s var(--out) backwards}
+  [data-kinetic] #main.enter .editor>.ed-bar{animation:none}
+  [data-kinetic] #main.enter .editor>.ed-stats{animation:none}
+  [data-kinetic] #main.enter .editor>.fx-stats{overflow:visible}
+  [data-kinetic] #main.enter .fx-stats .flywheel{position:relative;z-index:2}
+  [data-kinetic] #main.enter .editor>.xlist{animation:none}
+  [data-kinetic] #main.enter .editor>.xlist{position:relative;z-index:0}
+  [data-kinetic] .xlist .xcard{animation:fx-equip .44s .07s var(--out) backwards}
+  [data-kinetic] .xlist .xcard:nth-child(2){animation-delay:.11s}
+  [data-kinetic] .xlist .xcard:nth-child(n+3){animation-delay:.14s}
+  [data-kinetic] .fly-face{animation:fx-spin 1.05s cubic-bezier(.15,.78,.15,1) backwards}
+  [data-kinetic] .flywheel{transition:transform .55s cubic-bezier(.17,.8,.13,1)}
+  [data-kinetic] .fx-meter i{transition:transform .56s cubic-bezier(.13,.74,.15,1)}
+  [data-kinetic] .fx-meter i:after{content:"";display:block;width:100%;height:100%;background:linear-gradient(90deg,transparent 70%,#fff7);opacity:.7}
+  [data-kinetic] .fx-plan:after,[data-kinetic] .fx-start:after{content:"";pointer-events:none;position:absolute;inset:0;background:linear-gradient(112deg,transparent 37%,#ffffff23 48%,transparent 60%);animation:fx-light 1.15s .06s ease-in-out both}
+  [data-kinetic] .fx-plan:active .flywheel,[data-kinetic] .fx-start:active .flywheel{transform:perspective(340px) rotateY(0deg) rotateZ(52deg) scale(1.05)}
+  [data-kinetic] .set-row.just.done{position:relative;isolation:isolate}
+  [data-kinetic] .set-row.just.done:before{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;background:linear-gradient(100deg,transparent,var(--good));border-radius:inherit;transform-origin:right;animation:fx-fill .6s var(--out) both}
+  [data-kinetic] .set-row.just.pr:before{background:linear-gradient(100deg,transparent,var(--gold-fill))}
+  [data-kinetic] .set-row.just .set-check{animation:fx-lock .52s var(--out) both}
+  [data-kinetic] .restbar:not(.out) .ring{animation:fx-clock .52s var(--out) backwards}
+  [data-kinetic] .restbar.over .ring{animation:fx-arrive .6s var(--spring)}
+  [data-kinetic] .done-hero{position:relative;isolation:isolate}
+  [data-kinetic] .done-hero:before,[data-kinetic] .done-hero:after{content:"";position:absolute;top:-18px;left:50%;margin-left:-70px;width:140px;height:140px;border-radius:50%;z-index:-1;pointer-events:none;animation:fx-crown .9s var(--out) both;background:repeating-conic-gradient(var(--accent) 0deg 1.8deg,transparent 2deg 9deg);mask-image:radial-gradient(circle,transparent 55%,black 57% 64%,transparent 68%)}
+  [data-kinetic] .done-hero:after{top:0;width:104px;height:104px;margin-left:-52px;background:radial-gradient(circle,var(--accent-soft),transparent 74%);mask:none;border:1px solid var(--accent-soft);animation-delay:.12s}
+  [data-kinetic] .done-hero .xp-chip{animation:fx-medal .64s .22s var(--spring) backwards}
+  [data-kinetic] .done-hero .big-title{animation:fx-ready .48s .12s var(--out) backwards}
+  [data-kinetic] .pan-days button{transition:background .22s,color .22s,transform .28s var(--spring)}
+  [data-kinetic] .pan-days button[aria-pressed=true]{transform:translateY(-2px)}
+  [data-kinetic] .pan-days button:active{transform:scale(.94)}
+}
+.fx-particles{position:fixed;z-index:28;pointer-events:none;width:0;height:0}
+.fx-particles:before{content:"";position:absolute;inset:-20px;border:2px solid currentColor;border-radius:50%;animation:fx-ring .48s var(--out) both}
+.fx-particles i{position:absolute;left:-1px;top:-4px;width:2px;height:8px;border-radius:4px;background:currentColor;box-shadow:0 0 5px currentColor;animation:fx-spark .52s var(--out) both}
+@keyframes fx-slide{from{transform:perspective(700px) translateX(calc(var(--dir)*22px)) rotateY(calc(var(--dir)*-8deg)) scale(.97);opacity:.15}}
+@keyframes fx-ready{from{transform:translateY(12px) scale(.98);opacity:.3}}
+@keyframes fx-equip{from{transform:perspective(880px) translateY(14px) rotateX(-7deg) scale(.97);opacity:.32}}
+@keyframes fx-spin{from{transform:rotate(-275deg)}}
+@keyframes fx-light{from{transform:translateX(-84%)}to{transform:translateX(84%)}}
+@keyframes fx-fill{0%{transform:scaleX(0);opacity:.7}52%{transform:scaleX(1);opacity:.23}100%{opacity:0}}
+@keyframes fx-lock{0%{transform:perspective(140px) rotateY(125deg) scale(.75)}58%{transform:perspective(140px) rotateY(-10deg) scale(1.08)}100%{transform:none}}
+@keyframes fx-clock{from{transform:rotate(-330deg) scale(.45);opacity:.1}to{transform:rotate(-90deg) scale(1)}}
+@keyframes fx-arrive{50%{transform:rotate(-90deg) scale(1.16)}}
+@keyframes fx-crown{from{opacity:0;transform:scale(.4) rotate(-150deg)}to{opacity:.7;transform:scale(1) rotate(0)}}
+@keyframes fx-medal{from{transform:perspective(280px) rotateX(90deg) scale(.7);opacity:0}}
+@keyframes fx-spark{from{transform:rotate(var(--angle)) translateY(-13px);opacity:1}to{transform:rotate(var(--angle)) translateY(calc(-1 * var(--reach))) scaleY(.2);opacity:0}}
+@keyframes fx-ring{from{transform:scale(.7);opacity:1}to{transform:scale(2.4);opacity:0}}
 </style>
 </head>
 <body>
@@ -1557,7 +1642,7 @@ html[data-oled="1"][data-look="noir"]:not([data-theme="light"]){--bg:#000;--surf
 <div id="sheet-root"></div>
 <input type="file" id="imp-file" accept=".json,application/json" data-ch="imp" hidden>
 
-<script src="app.js?v=7a0a86785e"></script>
+<script src="app.js?v=4f3ee23e27"></script>
 <script>window.__podhod||document.body.insertAdjacentHTML('beforeend','<p style="padding:28px 20px;font:16px/1.5 system-ui,sans-serif;color:#999">Не удалось загрузить приложение. Проверьте интернет и обновите страницу.</p>')</script>
 
 </body>

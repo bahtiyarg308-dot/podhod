@@ -1,6 +1,6 @@
 /* «Подход» — офлайн-кеш. При каждом обновлении приложения меняйте VERSION. */
-const VERSION = 'podhod-3.6.0';
-const APP_JS = './app.js?v=7a0a86785e'; // rewritten by tools/build.js
+const VERSION = 'podhod-3.7.0';
+const APP_JS = './app.js?v=4f3ee23e27'; // rewritten by tools/build.js
 const ASSETS = [
   './',
   './index.html',

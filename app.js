@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 window.__podhod = 1; // the page tells that this file was loaded (index.html shows a message otherwise)
-const APP_VERSION = '3.6.0';
+const APP_VERSION = '3.7.0';
 
 /* ================= helpers ================= */
 const $ = (s, r = document) => r.querySelector(s);
@@ -1804,6 +1804,7 @@ function drawHeat(el, map, o, anim) {
 let enterT = null;
 function render() { S.gsC = {}; try { return render0(); } finally { S.gsC = null; } }
 function render0() {
+  syncMotion();
   const ae = document.activeElement, fid = ae && ae.id; let sel = null;
   try { if (fid && typeof ae.selectionStart === 'number') sel = [ae.selectionStart, ae.selectionEnd]; } catch (e) { sel = null; }
   CH = {};
@@ -1827,6 +1828,7 @@ function render0() {
   const vk = [S.view, S.pid, S.view === 'today' && S.active ? 'live:' + S.active.id : '', S.view === 'editor' && S.editing ? S.editing.id : '', ready() ? 'r' : 'l'].join('|');
   const html = `<div class="view">${viewHTML()}</div>`;
   if (main.dataset.vk !== vk) {
+    motionEnter(main, main.dataset.vk);
     main.innerHTML = html; main.dataset.vk = vk;
     main.classList.add('enter'); S.chartsLater = true;
     clearTimeout(enterT); enterT = setTimeout(() => main.classList.remove('enter'), 1200);
@@ -1951,7 +1953,7 @@ function viewToday() {
     ${dbgHTML()}${hungerHTML()}${heroMini()}${dayCardHTML()}
     <section class="week" aria-label="Эта неделя">${days}</section>
     <p class="week-sum">${sum}</p>
-    ${panTodayHTML()}${planTodayHTML()}<button class="btn btn-primary btn-lg btn-block start" data-act="startEmpty">${icon('play', 'ic-f')} Начать тренировку</button>
+    ${panTodayHTML()}${planTodayHTML()}
     ${habCardHTML()}
     ${reportBanner()}${weekBanner()}${bannersHTML()}
     ${supCardHTML()}
@@ -2005,14 +2007,14 @@ function progCard(t) {
 function editorHTML(w, mode) {
   const prs = livePRs(w), st = wStats(w, mode === 'active');
   const bar = mode === 'active'
-    ? `<div class="ed-bar"><div class="ed-clock"><span class="live-dot" aria-hidden="true"></span><span class="mono" data-tick="elapsed">${fmtClock((Date.now() - w.start) / 1000)}</span></div><button class="btn btn-primary btn-sm" data-act="finishOpen">Завершить</button></div>`
+    ? `<div class="ed-bar"><div class="ed-clock"><span class="live-dot" aria-hidden="true"></span><span class="mono" data-tick="elapsed">${fmtClock((Date.now() - w.start) / 1000)}</span></div><button class="btn btn-primary btn-sm" data-act="finishOpen">Завершить</button>${setMeter(w,st.sets)}</div>`
     : `<div class="ed-bar"><button class="btn btn-ghost btn-sm" data-act="editCancel">Отмена</button><span class="eyebrow">${w.isNew ? 'Прошедшая' : 'Редактирование'}</span><button class="btn btn-primary btn-sm" data-act="editSave">Сохранить</button></div>`;
   const when = mode === 'edit' ? `<div class="ed-when"><label class="lbl">Начало<input type="datetime-local" class="field" id="ed-start" data-in="edStart" value="${toLocalInput(w.start)}"></label><label class="lbl">Длительность, мин<input class="field" id="ed-dur" data-in="edDur" inputmode="numeric" autocomplete="off" value="${Math.round((w.end - w.start) / 60000)}"></label></div>` : '';
   return `<div class="editor">${bar}
     <input id="w-title" class="ed-title" data-in="title" value="${esc(w.title || '')}" placeholder="${mode === 'active' ? 'Тренировка' : 'Название'}" aria-label="Название тренировки" autocomplete="off" enterkeyhint="done">
     ${when}
     ${mode === 'active' && w.exercises.some(panItem) ? '<p class="fine">Разминка 5–7 мин и 2–3 подводящих подхода. Номера — по схеме программы.</p>' : ''}
-    <div class="ed-stats"><div><b id="st-vol">${ton(st.vol)}</b><span>объём</span></div><div><b id="st-sets">${st.sets}</b><span>${mode === 'active' ? 'подходов сделано' : 'подходов'}</span></div><div class="${prs.size ? 'is-pr' : ''}"><b id="st-pr" class="${S.bumpPr ? 'bump' : ''}">${prs.size}</b><span>${plural(prs.size, ['рекорд','рекорда','рекордов'])}</span></div></div>
+    <div class="ed-stats${mode === 'active' ? ' fx-stats' : ''}">${mode === 'active' ? flywheel('live',st.sets) : ''}<div><b id="st-vol">${ton(st.vol)}</b><span>объём</span></div><div><b id="st-sets">${st.sets}</b><span>${plural(st.sets,['подход','подхода','подходов'])}</span></div><div class="${prs.size ? 'is-pr' : ''}"><b id="st-pr" class="${S.bumpPr ? 'bump' : ''}">${prs.size}</b><span>${plural(prs.size, ['рекорд','рекорда','рекордов'])}</span></div></div>
     ${w.exercises.length ? '' : `<div class="ed-empty">Добавьте первое упражнение. Если вы уже его делали, рядом с каждым подходом будет виден прошлый результат.</div>`}
     <div class="xlist">${w.exercises.map((x, xi) => xcardHTML(w, x, xi, prs)).join('')}</div>
     <button class="btn btn-add ed-add" data-act="addEx">${icon('plus')} Добавить упражнение</button>
@@ -2112,7 +2114,8 @@ function platesHTML(W, bar) {
 function liveStats(w) {
   const st = wStats(w, isLive(w));
   const v = $('#st-vol'); if (v) v.textContent = ton(st.vol);
-  const s = $('#st-sets'); if (s) s.textContent = st.sets;
+  const s = $('#st-sets'); if (s) { s.textContent = st.sets; s.nextElementSibling.textContent = plural(st.sets,['подход','подхода','подходов']); }
+  if (isLive(w)) meterUpdate(st.sets);
   w.exercises.forEach(x => { const el = document.getElementById('xs-' + x.k); if (el) el.textContent = xSummary(x, exById(x.ex).kind); });
 }
 
@@ -2438,7 +2441,7 @@ SHEETS.fin = sh => {
   w.exercises.forEach(x => { const k = exById(x.ex).kind; x.sets.forEach(s => { if (!valid(s, k)) empty++; else if (!s.done) unticked++; }); });
   const prList = [...prs].map(key => { const [xi, si] = key.split(':').map(Number), x = fw.exercises[xi], ex = exById(x.ex); return `<li>${icon('star', 'ic-f')}<span><b>${esc(ex.name)}</b> · ${esc(setLong(x.sets[si], ex.kind))}</span></li>`; }).join('');
   return `${sheetHead('Завершить тренировку', esc(w.title || 'Тренировка'))}<div class="sheet-body">
-    <div class="kv k4"><div><b>${fmtClock((Date.now() - w.start) / 1000)}</b><span>время</span></div><div><b>${ton(st.vol)}</b><span>объём</span></div><div><b>${st.sets}</b><span>подходов</span></div><div class="${prs.size ? 'is-pr' : ''}"><b>${prs.size}</b><span>${plural(prs.size, ['рекорд','рекорда','рекордов'])}</span></div></div>
+    <div class="kv k4"><div><b>${fmtClock((Date.now() - w.start) / 1000)}</b><span>время</span></div><div><b>${ton(st.vol)}</b><span>объём</span></div><div><b>${st.sets}</b><span>${plural(st.sets,['подход','подхода','подходов'])}</span></div><div class="${prs.size ? 'is-pr' : ''}"><b>${prs.size}</b><span>${plural(prs.size, ['рекорд','рекорда','рекордов'])}</span></div></div>
     ${prList ? `<ul class="pr-list">${prList}</ul>` : ''}
     <div class="feel"><div class="h2">Как ощущения</div><div class="chips" role="group" aria-label="Ощущения">${FEELS.map(([v, l]) => `<button class="chip" data-act="finFeel" data-v="${v}" aria-pressed="${sh.feel === v}">${l}</button>`).join('')}</div></div>
     <label class="lbl" style="margin-top:16px">Заметка<textarea class="field" id="fin-note" data-in="finNote" placeholder="Сон, самочувствие, что получилось и что нет">${esc(sh.note || '')}</textarea></label>
@@ -2454,7 +2457,7 @@ SHEETS.done = sh => {
   const L = levelOf(sh.xpAfter);
   const nb = (sh.newBadges || []).map(id => { const i = BADGES.findIndex(b => b[0] === id); return i >= 0 ? medalHTML(BADGES[i], i, true, true, true) : ''; }).join('');
   return `${closeOnly()}<div class="sheet-body"><div class="done-hero">${(() => { const k = charOf(curProf()), mt = mateOf(S.profile, S.workouts); return charSVG(k, pr || sh.lvlUp ? 'fire' : 'happy', { stage:mt.stage.k, gear:mt.gear }); })()}<h2 id="sheet-title" class="big-title">${sh.lvlUp ? 'Новый уровень' : pr ? 'Новые рекорды' : 'Тренировка завершена'}</h2><p>${esc(w.title || 'Тренировка')} · записано в журнал</p><span class="xp-chip">+${sh.xpGain} XP</span></div>
-    <div class="kv k4"><div><b ${cnt(st.dur, 'dur')}>${fmtDur(st.dur)}</b><span>время</span></div><div><b ${cnt(st.vol, 'ton')}>${ton(st.vol)}</b><span>объём</span></div><div><b ${cnt(st.sets, 'int')}>${st.sets}</b><span>подходов</span></div><div class="${pr ? 'is-pr' : ''}"><b ${cnt(pr, 'int')}>${pr}</b><span>${plural(pr, ['рекорд','рекорда','рекордов'])}</span></div></div>
+    <div class="kv k4"><div><b ${cnt(st.dur, 'dur')}>${fmtDur(st.dur)}</b><span>время</span></div><div><b ${cnt(st.vol, 'ton')}>${ton(st.vol)}</b><span>объём</span></div><div><b ${cnt(st.sets, 'int')}>${st.sets}</b><span>${plural(st.sets,['подход','подхода','подходов'])}</span></div><div class="${pr ? 'is-pr' : ''}"><b ${cnt(pr, 'int')}>${pr}</b><span>${plural(pr, ['рекорд','рекорда','рекордов'])}</span></div></div>
     <div class="lvl-up">${sh.lvlUp ? `<p class="lvl-new">Уровень ${L.k} · ${esc(L.title)}</p>` : ''}<div class="lvl">${rankBadge(L.k)}<span class="lvl-main"><b>${esc(L.title)}</b><span class="lvl-bar"><i style="width:${L.pct.toFixed(1)}%"></i></span></span><span class="lvl-xp">${L.cur}/${L.need} XP</span></div></div>
     ${nb ? `<div class="sblock" style="border:0;padding-bottom:0"><b>Новые достижения</b><div class="medal-list">${nb}</div></div>` : ''}
     ${(sh.newQuests || []).length ? `<div class="sblock" style="border:0;padding-bottom:0"><b>Задания недели</b><ul class="pr-list news">${sh.newQuests.map(t => `<li>${icon('check')}<span><b>${esc(t)}</b> · +${QXP} XP</span></li>`).join('')}</ul></div>` : ''}
@@ -2506,7 +2509,7 @@ SHEETS.wd = sh => {
   }).join('');
   return `${sheetHead(esc(w.title || 'Тренировка'), `${rm ? esc(rm.name || 'Партнёр') + ' · ' : ''}${WD_FULL[d.getDay()]}, ${dayMonth(w.start)} · ${hm(w.start)}–${hm(w.end)}`)}
     <div class="sheet-body">
-      <div class="kv k4"><div><b>${fmtDur(st.dur)}</b><span>время</span></div><div><b>${ton(st.vol)}</b><span>объём</span></div><div><b>${st.sets}</b><span>подходов</span></div><div class="${pr ? 'is-pr' : ''}"><b>${pr}</b><span>${plural(pr, ['рекорд','рекорда','рекордов'])}</span></div></div>
+      <div class="kv k4"><div><b>${fmtDur(st.dur)}</b><span>время</span></div><div><b>${ton(st.vol)}</b><span>объём</span></div><div><b>${st.sets}</b><span>${plural(st.sets,['подход','подхода','подходов'])}</span></div><div class="${pr ? 'is-pr' : ''}"><b>${pr}</b><span>${plural(pr, ['рекорд','рекорда','рекордов'])}</span></div></div>
       <div class="wd-meta" style="margin-top:12px">${feel ? `<span>Ощущения: <b>${feel[1]}</b></span>` : ''}<span>+${workoutXP(w, Dx)} XP</span>${kg.map(k => `<span class="kd-got">${icon(k.t, k.t === 'flame' ? '' : 'ic-f')}</span><span>${esc(k.m.name || 'Партнёр')}</span>`).join('')}</div>
       ${w.note ? `<p class="wd-note">${esc(w.note)}</p>` : ''}
       ${workoutMapHTML(w)}
@@ -2691,6 +2694,7 @@ SHEETS.set = () => {
       if (canFreeze(p.freeze)) return `<p class="fine" style="margin:0 0 10px">Болезнь или отпуск? Сытость напарника и серия недель встанут на паузу. Можно раз в месяц.</p><div class="seg" role="group" aria-label="Заморозка">${[3, 7, 14].map(v => `<button data-act="freezeOn" data-d="${v}">${icon('snow')} ${v} ${plural(v, ['день','дня','дней'])}</button>`).join('')}</div>`;
       const d = new Date(Date.now()); return `<p class="fine" style="margin:0">В этом месяце заморозка уже была. Следующая — с ${dayMonth(new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime())}.</p>`; })()}</div>
     <div class="sblock"><b>Отдых между подходами</b><div class="seg" role="group" aria-label="Отдых">${[60, 90, 120, 150, 180, 240].map(v => `<button data-act="setRest" data-v="${v}" aria-pressed="${p.rest === v}">${fmtClock(v)}</button>`).join('')}</div></div>
+    ${motionSettings()}
     <div class="sblock"><b>Звуки</b>${(() => { const c = sndCfg(); return `<div class="srow" style="border:0;padding:2px 0 10px"><div class="srow-t"><b>Звуки в приложении</b><span>Без интернета. На iPhone в беззвучном режиме молчат, музыку не прерывают</span></div><button class="switch" role="switch" aria-checked="${c.on}" aria-label="Звуки в приложении" data-act="sndToggle"></button></div>
       ${c.on ? `<div class="seg" role="group" aria-label="Громкость">${[[1, 'Тихо'], [2, 'Средне'], [3, 'Громко']].map(([v, l]) => `<button data-act="sndVol" data-v="${v}" aria-pressed="${c.vol === v}">${l}</button>`).join('')}</div>
       <div class="chips wrap" role="group" aria-label="Какие звуки" style="margin-top:10px">${[['train', 'Тренировка'], ['game', 'Сундуки и напарник'], ['ui', 'Кнопки']].map(([k, l]) => `<button class="chip" data-act="sndCat" data-k="${k}" aria-pressed="${!!c[k]}">${l}</button>`).join('')}</div>
@@ -2736,11 +2740,13 @@ function newEx(id, w, it) {
 }
 function startWorkout(tpl, fromW) {
   if (S.active) { toast('Сначала завершите текущую тренировку'); go('today'); return; }
+  const origin = launchOrigin(tpl,fromW);
   const w = { id:uid(), title: tpl ? tpl.name : fromW ? (fromW.title || '') : '', tpl: tpl ? tpl.id : fromW ? (fromW.tpl || null) : null, start:Date.now(), exercises:[] };
   if (tpl) tpl.items.forEach(it => { const nx = newEx(it.ex, w, it); if (it.ss) nx.ss = it.ss; if (tpl.panteraDay) nx.panteraDay = tpl.panteraDay; w.exercises.push(nx); });
   if (fromW) fromW.exercises.forEach(x => w.exercises.push({ k:uid(), ex:x.ex, sets:x.sets.filter(s => valid(s, exById(x.ex).kind)).map(s => (s.warm ? { warm:true } : {})), target:x.panteraDay ? x.target ?? null : null, ...(x.panteraDay ? { panteraDay:x.panteraDay } : {}), ...(x.ss ? { ss:x.ss } : {}) }));
   S.active = w; S.sheets = []; saveActive(true); keepAwake(true); unlockAudio(); buzz(15); sfx('start');
   go('today'); schedulePush();
+  window.scrollTo(0,0); landWheel(origin);
 }
 function finalize(w) {
   w.exercises = (w.exercises || []).map(x => { const kind = exById(x.ex).kind; return { ...x, sets: x.sets.filter(s => valid(s, kind)).map(s => ({ ...s, done:true })) }; }).filter(x => x.sets.length);
@@ -3004,6 +3010,7 @@ const A = {
     } else { buzz(12); sfx('set'); }
     if (isLive(w)) { const nx = !s.warm && w.exercises[xi + 1] && x.ss && w.exercises[xi + 1].ss === x.ss ? xi + 1 : null; if (nx != null) ssGo(w, nx); else { const r = restFor(x); startRest(s.warm ? Math.min(60, r) : r); } }
     changed(); render(); S.bumpPr = false;
+    if (isLive(w)) setImpulse(xi,si,isNewPr);
   },
   setWarm: el => { const c = ctx(el); if (!c) return; c.s.warm = !c.s.warm; buzz(6); sfx('tick'); changed(); render(); },
   setDel: el => {
@@ -3963,9 +3970,10 @@ function ssGo(w, nx) {
   setTimeout(() => { const c = $$('.xcard')[nx]; if (c) c.scrollIntoView({ behavior:RM ? 'auto' : 'smooth', block:'start' }); }, 260);
 }
 function planTodayHTML() {
-  const p = S.profile.plan || {}, id = p[new Date(Date.now()).getDay()], t = id && S.profile.templates.find(x => x.id === id); if (!t) return '';
+  const p = S.profile.plan || {}, id = p[new Date(Date.now()).getDay()], t = id && S.profile.templates.find(x => x.id === id); if (!t) return freeStart();
   const done = S.workouts.some(w => dayKey(w.start) === dayKey(Date.now()) && (!t.panteraDay || w.tpl === t.id));
-  return `<div class="plan-today${done ? ' done' : ''}"><span><small>${done ? 'План на сегодня выполнен' : 'По плану сегодня'}</small><b>${esc(t.name)}</b></span>${done ? icon('check') : `<button class="btn btn-primary btn-sm" data-act="startTpl" data-id="${esc(t.id)}">${icon('play', 'ic-f')} Начать</button>`}</div>`;
+  const plan = `<div class="plan-today fx-plan${done ? ' done' : ''}">${done ? '' : flywheel('plan')}<span><small>${done ? 'План на сегодня выполнен' : 'По плану сегодня'}</small><b>${esc(t.name)}</b></span>${done ? icon('check') : `<button class="btn btn-primary btn-sm" data-act="startTpl" data-id="${esc(t.id)}">${icon('play', 'ic-f')} Начать</button>`}</div>`;
+  return startControl(plan,done);
 }
 SHEETS.xm = sh => {
   const w = curW(), x = w && w.exercises[sh.x]; if (!x) return sheetHead('Упражнение');
@@ -4905,7 +4913,7 @@ function swipeTab(dir) {
   if (S.view === 'editor' || S.sheets.length) return;
   const ids = tabsNow().map(t => t[0]), i = ids.indexOf(tabOf(S.view)), n = i < 0 ? null : ids[i + dir]; if (!n) return;
   buzz(6); sfx('tab'); go(n);
-  if (!RM) { const m = $('#main'); try { m.animate([{ transform:`translateX(${dir * 36}px)`, opacity:.35 }, { transform:'none', opacity:1 }], { duration:240, easing:'cubic-bezier(.2,.8,.2,1)' }); } catch (e) { /* no animations API */ } }
+  if (!RM && !motionOn()) { const m = $('#main'); try { m.animate([{ transform:`translateX(${dir * 36}px)`, opacity:.35 }, { transform:'none', opacity:1 }], { duration:240, easing:'cubic-bezier(.2,.8,.2,1)' }); } catch (e) { /* no animations API */ } }
 }
 (() => {
   let t = null;
@@ -5768,7 +5776,7 @@ SHEETS.pantera = sh => {
 Object.assign(A, {
   panOpen: () => openSheet(panSheet()),
   panHide: () => { ensureMeta().v36seen = true; saveMeta(); render(); },
-  panDay: el => { top().d = +el.dataset.d; render(); },
+  panDay: el => { const d = +el.dataset.d; if (top().d === d) return; top().d = d; render(); panTransition(); },
   panSave: el => {
     const sh = top(), plan = !!el.dataset.plan;
     if (sh?.type !== 'pantera') return;
@@ -5792,6 +5800,123 @@ function panHint(x, last) {
   const up = max > 0 && n > 0 && ws.length >= n && ws.every(s => +s.r >= max && +s.rir >= 1 && +s.w > 0 && +s.w === +ws[0].w);
   const reserve = it[3] >= 120 || x.ex === 'dead-bug' ? '2–3' : '1–2';
   return `<div class="pan-hint"><b>${it[5] ? 'По желанию · ' : ''}${n}${x.target ? ' × ' + esc(panReps(x.target)) : ' подх.'}</b> · запас ${reserve} · отдых ${panRest(it)}<small>${esc(it[4])}</small>${up ? '<small>В прошлый раз все подходы с запасом. Можно добавить минимальный шаг веса.</small>' : ''}</div>`;
+}
+/* 3.7 · Motion belongs to the controls. Starting a workout never waits for a transition. */
+const fxMedia = window.matchMedia('(prefers-reduced-motion: reduce)');
+const motionOn = () => !fxMedia.matches && S.meta?.gameFx !== false;
+function syncMotion() {
+  const on = motionOn();
+  document.documentElement.toggleAttribute('data-kinetic', on);
+  if (!on) document.querySelectorAll('.fx-particles').forEach(el => el.remove());
+}
+fxMedia.addEventListener?.('change', () => { syncMotion(); if (top()?.type === 'set') render(); });
+A.toggleMotion = () => { const m = ensureMeta(); m.gameFx = m.gameFx === false; saveMeta(); render(); };
+function motionSettings() {
+  return `<div class="sblock"><div class="srow" style="border:0;padding:0"><div class="srow-t"><b>Игровые эффекты</b><span>${fxMedia.matches ? 'Движение ограничено в настройках устройства' : 'Переходы, вращение диска и эффекты подходов'}</span></div><button class="switch" role="switch" aria-label="Игровые эффекты" aria-checked="${motionOn()}" data-act="toggleMotion"${fxMedia.matches ? ' disabled' : ''}></button></div></div>`;
+}
+function launchOrigin(tpl, repeat) {
+  if (!motionOn() || repeat || S.sheets.length || S.view !== 'today') return null;
+  const btn = document.querySelector(tpl ? '.fx-plan [data-act="startTpl"]' : '.fx-start');
+  if (!btn || (tpl && tpl.id !== btn.dataset.id)) return null;
+  const disk = btn.closest('.fx-plan,.fx-start')?.querySelector('.flywheel');
+  const r = disk?.getBoundingClientRect();
+  return r && r.top >= 0 && r.bottom <= innerHeight ? r : null;
+}
+function landWheel(from) {
+  const disk = document.querySelector('.fx-stats .flywheel');
+  if (!from || !motionOn() || !disk?.animate) return;
+  const to = disk.getBoundingClientRect();
+  if (!to.width) return;
+  const dx = from.left + from.width/2 - to.left - to.width/2;
+  const dy = from.top + from.height/2 - to.top - to.height/2;
+  disk.animate([
+    {transform:`translate(${dx}px,${dy}px) scale(${Math.min(2.4,from.height/to.height)}) rotateY(-27deg) rotate(195deg)`},
+    {transform:`translate(${dx*.32}px,${dy*.20-23}px) scale(1.34) rotateY(34deg) rotate(52deg)`,offset:.49},
+    {transform:'translate(0,0) scale(.93) rotateY(0deg) rotate(-23deg)',offset:.8},
+    {transform:'translate(0,0) scale(1) rotateY(0deg) rotate(-18deg)'}
+  ],{id:'landing',duration:560,easing:'cubic-bezier(.15,.55,.3,1)'});
+}
+function motionEnter(main, prev) {
+  const idx = v => tabsNow().findIndex(([id]) => id === tabOf(v));
+  const before = prev && prev.split('|')[0];
+  const a = before && idx(before), b = idx(S.view);
+  main.dataset.fx = !before || before === S.view ? 'in' : a > b ? 'back' : 'next';
+  if (!motionOn() || !before || a === b || b < 0) return;
+  for (const btn of [$$('.tab')[b], $$('.rlink')[b]]) {
+    const ic = btn && $('.ic',btn); if (!ic?.animate) continue;
+    ic.getAnimations().filter(m => m.id === 'turn').forEach(m => m.cancel());
+    ic.animate([{transform:'scale(.68) rotateY('+(a > b ? -160 : 160)+'deg)'},{transform:'scale(1.18) rotateY(-12deg)',offset:.7},{transform:'none'}],{id:'turn',duration:420,easing:'cubic-bezier(.2,.8,.25,1)'});
+  }
+}
+// The plate rotates separately from the numbers so they stay readable.
+function flywheel(id,turns=0) {
+  const repeat = (n, shape) => Array.from({length:n}, (_,i) => `<g transform="rotate(${i*360/n})">${shape}</g>`).join('');
+  return `<svg class="flywheel" style="--turn:${turns*82-18}deg" aria-hidden="true" focusable="false" viewBox="-60 -60 120 120">
+    <defs>
+      <linearGradient id="${id}-steel" x2="0.62" y2="1"><stop stop-color="#f6f7fa"/><stop offset=".23" stop-color="#545a65"/><stop offset=".46" stop-color="#15181d"/><stop offset=".73" stop-color="#333944"/><stop offset=".91" stop-color="#8f969f"/><stop offset="1" stop-color="#191b21"/></linearGradient>
+      <linearGradient id="${id}-rubber" x2=".28" y2="1"><stop stop-color="#444850"/><stop offset=".52" stop-color="#181a20"/><stop offset="1" stop-color="#090a0d"/></linearGradient>
+    </defs>
+    <circle r="56" cy="3" fill="#060709"/><circle r="55" fill="url(#${id}-steel)"/><circle r="53.5" fill="#0c0d11"/>
+    <circle r="51" fill="url(#${id}-rubber)" stroke="#626773" stroke-width=".8"/>
+    <circle r="48" stroke="#030409" fill="none" stroke-width="2"/>
+    <circle r="45" stroke="#8a94a5" stroke-dasharray=".54 2.405" stroke-width="3" opacity=".55" fill="none"/>
+    <g class="fly-face">
+      ${repeat(3,`<path d="M-19 -32 Q0 -42 19 -32" stroke="#696f78" stroke-width="9" stroke-linecap="round" fill="none"/>
+      <path d="M-19 -33 Q0 -43 19 -33" stroke="#030406" stroke-width="9" stroke-linecap="round" fill="none"/>
+      <path d="M-19 -33 Q0 -43 19 -33" stroke="#171a21" stroke-width="5" stroke-linecap="round" fill="none"/>
+      <path d="M-20 -44 Q0 -53 20 -44" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none"/>
+      <path d="M-9 38 L-5 30 H5 L9 38 L5 41 H-5Z" fill="#13151a" stroke="#484d56"/><circle cy="36" r="3" fill="url(#${id}-steel)"/><circle cy="36" r="1.5" fill="#08090c"/>`)}
+    </g>
+    <circle r="28" fill="#090a0e" stroke="url(#${id}-steel)" stroke-width="1.3"/><circle r="24" fill="url(#${id}-rubber)"/>
+    <circle r="17" fill="url(#${id}-steel)"/><circle r="12" fill="#050607" stroke="#14171d" stroke-width="2"/>
+    <circle r="10.5" fill="none" stroke="currentColor" stroke-width="1.4"/>
+  </svg>`;
+}
+function startControl(plan,done) {
+  if (done) return plan + freeStart();
+  return plan + `<button class="btn btn-ghost btn-block start free-start" data-act="startEmpty">${icon('plus')} Без программы</button>`;
+}
+function freeStart() {
+  return `<button class="btn btn-primary btn-lg btn-block start fx-start" data-act="startEmpty">${icon('play','ic-f')}<span>Начать тренировку</span>${flywheel('free')}</button>`;
+}
+function setMeter(w, done) {
+  const total = w.exercises.reduce((n,x) => n + x.sets.filter(s => !s.warm).length, 0);
+  if (!total) return '';
+  return `<div class="fx-meter" aria-label="Рабочие подходы" role="progressbar" aria-valuemin="0" aria-valuenow="${done}" aria-valuemax="${total}" style="--cells:${Math.min(total,48)}"><i style="transform:scaleX(${Math.min(1,done/total)})"></i></div>`;
+}
+function meterUpdate(done) {
+  const disk = $('.fx-stats .flywheel'); if (disk) disk.style.setProperty('--turn', (done*82-18)+'deg');
+  const m = $('.fx-meter'); if (!m) return;
+  m.setAttribute('aria-valuenow',done);
+  m.firstElementChild.style.transform = 'scaleX(' + Math.min(1,done / +m.getAttribute('aria-valuemax')) + ')';
+}
+function setImpulse(xi, si, pr) {
+  if (!motionOn()) return;
+  const btn = document.querySelector(`.set-check[data-x="${xi}"][data-i="${si}"]`);
+  if (!btn?.animate) return;
+  const rect = btn.getBoundingClientRect();
+  if (!rect.width || rect.top > innerHeight || rect.bottom < 0) return;
+  const spark = document.createElement('div');
+  spark.className = 'fx-particles'; spark.setAttribute('aria-hidden','true');
+  spark.style.cssText = `left:${rect.x+rect.width/2}px;top:${rect.y+rect.height/2}px;color:var(${pr ? '--gold-fill' : '--good'})`;
+  for (let k=0;k<10;k++) {
+    const s = document.createElement('i'); s.style.cssText = `--angle:${k*36+12}deg;--reach:${k%2?40:54}px`; spark.append(s);
+  }
+  document.body.append(spark); setTimeout(() => spark.remove(),650);
+  const card = btn.closest('.xcard');
+  if (card && $$('.set-check',card).every(el => el.getAttribute('aria-pressed') === 'true')) {
+    card.animate([{boxShadow:'0 0 0 0 transparent'},{boxShadow:'0 0 0 2px var(--good),inset 0 0 26px var(--good-soft)',offset:.24},{boxShadow:'0 0 0 0 transparent'}],{duration:760});
+  }
+}
+function panTransition() {
+  if (!motionOn()) return;
+  const list = $('.pan-list');
+  if (!list?.animate) return;
+  const parent = list.closest('.sheet-body'); if (parent) parent.scrollTop = 0;
+  [...list.children].forEach((el,i) => {
+    el.getAnimations().filter(m => m.id === 'plan').forEach(m => m.cancel());
+    el.animate([{opacity:.18,transform:'perspective(520px) translateX(16px) rotateY(-12deg)'},{opacity:1,transform:'none'}],{id:'plan',duration:260,delay:i*21,fill:'backwards',easing:'cubic-bezier(.2,.8,.25,1)'});
+  });
 }
 /* ================= events ================= */
 document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (!el || el.disabled) return; const fn = A[el.dataset.act]; if (fn) { e.preventDefault(); SFXN.n = 0; fn(el, e); if (!SFXN.n) sfx(el.dataset.act === 'nav' ? 'tab' : el.dataset.act === 'closeSheet' ? 'close' : el.getAttribute('role') === 'switch' ? 'toggle' : 'tap'); } });

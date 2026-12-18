@@ -2,6 +2,7 @@
 let enterT = null;
 function render() { S.gsC = {}; try { return render0(); } finally { S.gsC = null; } }
 function render0() {
+  syncMotion();
   const ae = document.activeElement, fid = ae && ae.id; let sel = null;
   try { if (fid && typeof ae.selectionStart === 'number') sel = [ae.selectionStart, ae.selectionEnd]; } catch (e) { sel = null; }
   CH = {};
@@ -25,6 +26,7 @@ function render0() {
   const vk = [S.view, S.pid, S.view === 'today' && S.active ? 'live:' + S.active.id : '', S.view === 'editor' && S.editing ? S.editing.id : '', ready() ? 'r' : 'l'].join('|');
   const html = `<div class="view">${viewHTML()}</div>`;
   if (main.dataset.vk !== vk) {
+    motionEnter(main, main.dataset.vk);
     main.innerHTML = html; main.dataset.vk = vk;
     main.classList.add('enter'); S.chartsLater = true;
     clearTimeout(enterT); enterT = setTimeout(() => main.classList.remove('enter'), 1200);
@@ -149,7 +151,7 @@ function viewToday() {
     ${dbgHTML()}${hungerHTML()}${heroMini()}${dayCardHTML()}
     <section class="week" aria-label="Эта неделя">${days}</section>
     <p class="week-sum">${sum}</p>
-    ${panTodayHTML()}${planTodayHTML()}<button class="btn btn-primary btn-lg btn-block start" data-act="startEmpty">${icon('play', 'ic-f')} Начать тренировку</button>
+    ${panTodayHTML()}${planTodayHTML()}
     ${habCardHTML()}
     ${reportBanner()}${weekBanner()}${bannersHTML()}
     ${supCardHTML()}
@@ -203,14 +205,14 @@ function progCard(t) {
 function editorHTML(w, mode) {
   const prs = livePRs(w), st = wStats(w, mode === 'active');
   const bar = mode === 'active'
-    ? `<div class="ed-bar"><div class="ed-clock"><span class="live-dot" aria-hidden="true"></span><span class="mono" data-tick="elapsed">${fmtClock((Date.now() - w.start) / 1000)}</span></div><button class="btn btn-primary btn-sm" data-act="finishOpen">Завершить</button></div>`
+    ? `<div class="ed-bar"><div class="ed-clock"><span class="live-dot" aria-hidden="true"></span><span class="mono" data-tick="elapsed">${fmtClock((Date.now() - w.start) / 1000)}</span></div><button class="btn btn-primary btn-sm" data-act="finishOpen">Завершить</button>${setMeter(w,st.sets)}</div>`
     : `<div class="ed-bar"><button class="btn btn-ghost btn-sm" data-act="editCancel">Отмена</button><span class="eyebrow">${w.isNew ? 'Прошедшая' : 'Редактирование'}</span><button class="btn btn-primary btn-sm" data-act="editSave">Сохранить</button></div>`;
   const when = mode === 'edit' ? `<div class="ed-when"><label class="lbl">Начало<input type="datetime-local" class="field" id="ed-start" data-in="edStart" value="${toLocalInput(w.start)}"></label><label class="lbl">Длительность, мин<input class="field" id="ed-dur" data-in="edDur" inputmode="numeric" autocomplete="off" value="${Math.round((w.end - w.start) / 60000)}"></label></div>` : '';
   return `<div class="editor">${bar}
     <input id="w-title" class="ed-title" data-in="title" value="${esc(w.title || '')}" placeholder="${mode === 'active' ? 'Тренировка' : 'Название'}" aria-label="Название тренировки" autocomplete="off" enterkeyhint="done">
     ${when}
     ${mode === 'active' && w.exercises.some(panItem) ? '<p class="fine">Разминка 5–7 мин и 2–3 подводящих подхода. Номера — по схеме программы.</p>' : ''}
-    <div class="ed-stats"><div><b id="st-vol">${ton(st.vol)}</b><span>объём</span></div><div><b id="st-sets">${st.sets}</b><span>${mode === 'active' ? 'подходов сделано' : 'подходов'}</span></div><div class="${prs.size ? 'is-pr' : ''}"><b id="st-pr" class="${S.bumpPr ? 'bump' : ''}">${prs.size}</b><span>${plural(prs.size, ['рекорд','рекорда','рекордов'])}</span></div></div>
+    <div class="ed-stats${mode === 'active' ? ' fx-stats' : ''}">${mode === 'active' ? flywheel('live',st.sets) : ''}<div><b id="st-vol">${ton(st.vol)}</b><span>объём</span></div><div><b id="st-sets">${st.sets}</b><span>${plural(st.sets,['подход','подхода','подходов'])}</span></div><div class="${prs.size ? 'is-pr' : ''}"><b id="st-pr" class="${S.bumpPr ? 'bump' : ''}">${prs.size}</b><span>${plural(prs.size, ['рекорд','рекорда','рекордов'])}</span></div></div>
     ${w.exercises.length ? '' : `<div class="ed-empty">Добавьте первое упражнение. Если вы уже его делали, рядом с каждым подходом будет виден прошлый результат.</div>`}
     <div class="xlist">${w.exercises.map((x, xi) => xcardHTML(w, x, xi, prs)).join('')}</div>
     <button class="btn btn-add ed-add" data-act="addEx">${icon('plus')} Добавить упражнение</button>
@@ -310,7 +312,8 @@ function platesHTML(W, bar) {
 function liveStats(w) {
   const st = wStats(w, isLive(w));
   const v = $('#st-vol'); if (v) v.textContent = ton(st.vol);
-  const s = $('#st-sets'); if (s) s.textContent = st.sets;
+  const s = $('#st-sets'); if (s) { s.textContent = st.sets; s.nextElementSibling.textContent = plural(st.sets,['подход','подхода','подходов']); }
+  if (isLive(w)) meterUpdate(st.sets);
   w.exercises.forEach(x => { const el = document.getElementById('xs-' + x.k); if (el) el.textContent = xSummary(x, exById(x.ex).kind); });
 }
 
