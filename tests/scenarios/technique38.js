@@ -38,7 +38,7 @@ const {start} = require('../lib/server');
     const first=await image(),box=await p.locator('.gym-stage canvas').boundingBox();
     await p.mouse.move(box.x+50,box.y+94);await p.mouse.down();
     await p.mouse.move(box.x+240,box.y+123,{steps:10});await p.mouse.up();
-    await p.waitForTimeout(100);
+    await p.waitForFunction(()=>Number(document.querySelector('[data-gym]').dataset.az)!==-68);await p.waitForTimeout(150);
     console.log('drag',diff(first,await image()));assert.ok(diff(first,await image())>2);
     await tap(control('reset')); console.log('reset',diff(first,await image()));assert.ok(diff(first,await image())<1);
     const shot=async n=>{if(process.env.GYM_SHOTS)await p.screenshot({path:require('path').join(process.env.GYM_SHOTS,n+'.png')})};
@@ -78,7 +78,7 @@ const {start} = require('../lib/server');
         const c=document.querySelector('[data-gym] canvas');
         await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
         if(!c||!c.width||!c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(x=>x))bad.push(ex.id);
-        if(document.querySelector('[data-gctrl=play]')?.hidden)holds++;
+        if(document.querySelector('[data-gym]').dataset.hold==='true')holds++;if(document.querySelector('[data-gctrl=play]').hidden)bad.push(ex.id+' missing controls');
         if(document.querySelectorAll('.gym-steps li').length!==3)bad.push(ex.id+' missing tips');
         n++;
       }

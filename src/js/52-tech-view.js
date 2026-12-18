@@ -128,6 +128,8 @@ function gymSheet(sh){
    <div class="gym-tabs"><button data-gctrl="home" aria-pressed="true">Общий вид</button><button data-gctrl="joints" aria-pressed="false">${label}</button></div>
    <div class="gym-stage">
     <canvas tabindex="0" role="img" aria-label="${esc(ex.name)}. Вращай модель пальцем или стрелками, пробел для паузы."></canvas>
+    <div class="gym-zoom"><button data-gctrl="in" aria-label="Приблизить">+</button><button data-gctrl="out" aria-label="Отдалить">−</button></div>
+    <button class="gym-style" data-gctrl="style" aria-label="Переключить модель и схему мышц" disabled>Загрузка…</button>
     <div class="gym-badge">↔ Вращай пальцем</div>
     <button class="gym-reset" data-gctrl="reset" aria-label="Вернуть исходный ракурс">⟲</button>
    </div>
@@ -153,15 +155,15 @@ function gymMount(root){
  gymActive?.destroy();gymActive=null;
  if(!root)return;
  const ex=EXMAP[root.dataset.gym],m=musOf(ex.id),sample=Gym3D.samples(ex,m);
- const {info}=sample, canvas=root.querySelector('canvas'),ctx=canvas.getContext('2d');
+ const {info}=sample, canvas=root.querySelector('canvas'),ctx=canvas.getContext('2d');root.dataset.hold=String(info.hold);
  if(!ctx){root.querySelector('.gym-view').hidden=true;return}
  const btn=k=>root.querySelector('[data-gctrl="'+k+'"]');
  const slider=root.querySelector('input'),badge=root.querySelector('.gym-badge'),caption=root.querySelector('.gym-title span');
  const rows=root.querySelectorAll('.gym-steps li'),label=root.querySelector('.gym-key span'),initial=label.textContent;
- const rates=[1,.5,.25],ms=ex.id==='turkish-getup'?11000:ex.muscle==='cardio'?2800:5100;
- let rate=0,t=0,detail=false,big=false,playing=motionOn()&&!info.hold;
+ const rates=[1,.5,.25],ms=info.hold?7000:ex.id==='turkish-getup'?11000:ex.muscle==='cardio'?2800:5100;
+ let rate=0,t=0,detail=false,big=false,playing=motionOn();
  let az=info.camera,el=info.elev,zoom=1,raf=0,prev=0,phase=-1,dirty=true,visible=true;
- let paint,img,cam,quality=1,slow=0,drag=null,stopped=false,hintTimer=0;
+ let coach=null,schematic=false;let paint,img,cam,quality=1,slow=0,drag=null,stopped=false,hintTimer=0;
  const setPlay=v=>{
   playing=v;prev=0;
   btn('play').setAttribute('aria-label',v?'Пауза':'Воспроизвести');
@@ -213,8 +215,10 @@ function gymMount(root){
   prev=now;
   const start=performance.now();
   if(!cam)cam=Gym3D.cameraFor(sample,img.width,img.height,az,el,detail,zoom);
-  const f=Gym3D.scene(ex,m,t);paint(f,cam);ctx.putImageData(img,0,0);overlay(f);
-  const next=info.hold?1:t<.09?0:t<.55?1:2;
+  const f=Gym3D.scene(ex,m,t);if(coach&&!schematic)coach.draw(ctx,cam,t,img.width,img.height);
+  else{paint(f,cam);ctx.putImageData(img,0,0)}
+  overlay(f);root.dataset.frame=String(Math.round(t*1000));root.dataset.az=String(Math.round(az));root.dataset.zoom=String(zoom);
+  const next=info.hold?(t<.245?0:t<.735?1:2):t<.09?0:t<.55?1:2;
   if(next!==phase){
    phase=next;caption.textContent=f.cue[phase];
    rows.forEach((row,i)=>row.classList.toggle('is-current',!!gymSteps[ex.id]&&i===phase))
@@ -238,21 +242,33 @@ function gymMount(root){
    case 'play':setPlay(!playing);break;
    case 'speed':rate=(rate+1)%rates.length;btn('speed').textContent=String(rates[rate]).replace('.',',')+'×';break;
    case 'expand':expand();break;
+   case 'in':zoomTo(zoom*1.22);break;
+   case 'out':zoomTo(zoom/1.22);break;
+   case 'style':if(coach){schematic=!schematic;btn('style').textContent=schematic?'Тренер':'Мышцы';update()}break;
   }
  });
  on(slider,'input',()=>{t=Number(slider.value)/1000;setPlay(false);update()});
+ const fingers=new Map();
+ let pinch=0;
+ function zoomTo(z){zoom=Math.max(.56,Math.min(3.2,z));cam=null;update()}
+ function distance(){const [a,b]=fingers.values();return Math.hypot(a[0]-b[0],a[1]-b[1])}
+ on(canvas,'wheel',e=>{e.preventDefault();zoomTo(zoom*Math.exp(-e.deltaY*.0017))},{passive:false});
  on(canvas,'pointerdown',e=>{
-  if(drag||e.button!==0)return;
+  if(e.button!==0)return;
+  fingers.set(e.pointerId,[e.clientX,e.clientY]);
+  if(fingers.size>1){try{canvas.setPointerCapture(e.pointerId)}catch{}drag=null;pinch=distance();return}
   drag={id:e.pointerId,x:e.clientX,y:e.clientY,a:az,b:el};
   try{canvas.setPointerCapture(e.pointerId)}catch{}
   badge.hidden=true
  });
  on(canvas,'pointermove',e=>{
+  if(fingers.has(e.pointerId))fingers.set(e.pointerId,[e.clientX,e.clientY]);
+  if(fingers.size>1){const next=distance();if(pinch)zoomTo(zoom*next/pinch);pinch=next;return}
   if(!drag||drag.id!==e.pointerId)return;
   az=drag.a-(e.clientX-drag.x)*320/canvas.clientWidth;
   el=Math.min(83,Math.max(-24,drag.b+(e.clientY-drag.y)*.4));cam=null;update()
  });
- for(const k of ['pointerup','pointercancel','lostpointercapture'])on(canvas,k,e=>{if(drag?.id===e.pointerId)drag=null});
+ for(const k of ['pointerup','pointercancel','lostpointercapture'])on(canvas,k,e=>{fingers.delete(e.pointerId);if(drag?.id===e.pointerId)drag=null});
  on(canvas,'keydown',e=>{
   if(e.key===' '){e.preventDefault();setPlay(!playing);return}
   if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home'].includes(e.key))return;
@@ -266,11 +282,12 @@ function gymMount(root){
  const ro=typeof ResizeObserver==='function'?new ResizeObserver(fit):null;ro?.observe(canvas);
  const io=typeof IntersectionObserver==='function'?new IntersectionObserver(es=>{visible=es[0].isIntersecting;prev=0;request()}):null;io?.observe(canvas);
  on(window,'resize',fit);
- if(info.hold){
-  btn('play').hidden=true;slider.hidden=true;btn('speed').hidden=true;
-  const msg=document.createElement('span');msg.textContent='Удерживай позу';slider.before(msg)
- }
- gymActive={root,destroy(){stopped=true;cancelAnimationFrame(raf);clearTimeout(hintTimer);ac.abort();ro?.disconnect();io?.disconnect();root.closest('.sheet')?.classList.remove('gym-big')}};
+ import('./vendor/coach.js').then(module=>module.open(ex.id,ac.signal)).then(asset=>{
+  if(stopped){asset.close();return}
+  coach=asset;root.dataset.clip=asset.clip;
+  btn('style').disabled=false;btn('style').textContent='Мышцы';prev=0;update()
+ }).catch(err=>{if(!stopped){btn('style').textContent='Схема · 3D недоступно';root.dataset.loadError=err.message}})
+ gymActive={root,destroy(){stopped=true;coach?.close();cancelAnimationFrame(raf);clearTimeout(hintTimer);ac.abort();ro?.disconnect();io?.disconnect();root.closest('.sheet')?.classList.remove('gym-big')}};
  hintTimer=setTimeout(()=>{badge.hidden=true},3800);
  setPlay(playing);fit();update()
 }

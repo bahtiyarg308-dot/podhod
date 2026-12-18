@@ -21,8 +21,8 @@ const skin=0xbec5ce,shade=0x9ca6b7,light=0xe0e7eb,dark=0x222936,cloth=0x303848,s
  silver=0xd4e1f3,iron=0x526074,rubber=0x151b26,red=0xff4b5e,pink=0xf18287,blue=0x72ddff;
 const sides=[-1,1];
 function scene(ex,mus,t){
- const {id,equip}=ex, is=(...a)=>a.includes(id), smith=equip==='smith',db=equip==='dumbbell';
- const q=ease((t-.09)/.405)-ease((t-.55)/.43), loop=t*tau;
+ const {id,equip}=ex; const elapsed=t;if(id==='walk-lunge'||id==='box-jump')t=min(1,t/.66);const is=(...a)=>a.includes(id), smith=equip==='smith',db=equip==='dumbbell';
+ let q=ease((t-.09)/.405)-ease((t-.55)/.43), loop=t*tau;
  let hip=[0,0,.94],lean=0,twist=0,headTilt=0,spread=.14,lift=0,roll=0,shrug=0,bend=0;
  let leg,arm,props=()=>{},mode='arms',camera=-53,elev=15,track='hand',bar=false,weights=db,handAxis=Y;
  let cue=['Подготовка','Движение','Возврат'],hold=false,warning='',target;
@@ -97,13 +97,27 @@ function scene(ex,mus,t){
   const u=[sin(lean*rad),0,cos(lean*rad)],front=[u[2],0,-u[0]];
   if(!floor){
    const a=add(hip,front,lean===90?.16:-.16);
-   bench(add(a,X,lean===90?-.31:.25),add(a,u,neck?.595:.899));
+   bench(add(a,X,lean===90?-.69:.25),add(a,u,neck?.595:.899));
    if(incline)pad([-.04,0,.405],[.284,0,.443]);
   }
-  leg=(s,h)=>decline?[[.417,s*.124,.727],[.27,s*.124,1.095],0]:foot([floor?.635:.47,s*.238,.08]);
+  leg=(s,h)=>floor?[[.61,s*.18,.081],joint(h,[.61,s*.18,.081],[.06,s*.09,1],.429,.431),0]:decline?[[.417,s*.124,.727],[.27,s*.124,1.095],0]:foot([floor?.635:.47,s*.238,.08]);
   if(decline)tube([.42,-.27,.801],[.42,.27,.801],.056,dark);
   camera=-49;elev=29;
-  if(neck){headTilt=id==='neck-curl'?q*19:18*(1-q);track='head';arm=(s,p)=>straight(p,mul(u,-1));move('Исходное положение','Плавное движение','Медленный возврат')}
+  if(neck){
+   const prone=id==='neck-ext',sign=prone?-1:1;
+   headTilt=prone?18*(1-q):q*19;track='head';camera=-78;elev=18;
+   if(prone)leg=s=>[[-.85,s*.116,.538],[-.424,s*.115,.549],-72];
+   const offset=prone?.098:.116;
+   arm=(s,p)=>hands(at(.058,s*.091,sign*(offset+.028)),[-.24*sign,s,.46]);
+   props=()=>{
+    const point=d=>at(.058,0,sign*(offset+d));
+    tube(point(-.005),point(.013),.067,light,.058);
+    tube(point(.013),point(.036),.091,iron);
+    tube(point(.036),point(.039),.072,dark);
+    tube(point(.039),point(.041),.021,steel)
+   };
+   move('Исходное положение','Плавное движение','Медленный возврат')
+  }
   else if(id==='pullover'){
    arm=(s,p)=>hands(add(p,[-.6*sin(q*1.54),-.135*s,.595*cos(q*1.54)]),[0,s,-.12]);weights=false;
    props=([a,b])=>dumb(mix(a.hand,b.hand,.5),Z);move('Над грудью','За голову','К груди')
@@ -116,7 +130,7 @@ function scene(ex,mus,t){
     if(fly){const a=q*1.48;return hands(add(p,[.018,s*(-.092+.684*sin(a)),.63*cos(a)]),[.8,s,-.25])}
     const y=db?.18+(w-.18)*q:w, x=incline?.083:decline?.138:.158;
     const dx=smith?x:.018+(x-.018)*q, dz=sqrt(.66**2-(y-.193)**2-dx**2);
-    return hands(add(p,[dx,s*(y-.193),dz*(1-q)+(floor?.303:incline?.19:.156)*q]),[x,s*(w-.193),-.183])
+    return hands(add(p,[dx,s*(y-.193),dz*(1-q)+(floor?.303:incline?.115:decline?.202:.17)*q]),[x,s*(w-.193),-.183])
    };
    bar=!db;handAxis=fly?X:Y;
    move('Опора и хват',fly?'Разведение':'Опускание',fly?'Сведение':'Жим вверх');
@@ -129,7 +143,7 @@ function scene(ex,mus,t){
   const v=rev?1-q:q, tilt=(id==='low-cable-fly'?-.37:id==='high-cable-fly'?.37:0)*(1-2*v);
   arm=(s,p)=>{
    if(press)return hands(add(p,[.146+.456*q,s*(id==='svend'?-.15:.105-.07*q),id==='incline-machine'?.04+.215*q:-.08]),[-1,s*.63,-1]);
-   const a=v*1.69;
+   const a=v*(id==="band-pull-apart"?1.43:1.69);
    return hands(add(p,[(.575-abs(tilt)*.3)*sin(a)+.045,s*(.528*cos(a)-.073*v),-.055+tilt]),[-.45,s,-.64])
   };
   props=ls=>{
@@ -153,35 +167,35 @@ function scene(ex,mus,t){
   leg=(s,h)=>foot([x+(climb?.56*(1+s*sin(loop))*.5:0),s*.12,df+.123+(climb?.113*(1+s*sin(loop)):0)],-73);
   if(plank){hold=true;arm=(s,p)=>[[.32,s*.18,.052],[0,s*.196,.056]]}
   else if(pike){hip=[-.45,0,.865-.111*q];lean=125+6*q;leg=s=>foot([-.827,s*.15,.105],-30)}
-  else if(inv){camera=-117;hip=[0,0,1.23-.213*q];lean=180;leg=s=>foot([.045,s*.124,hip[2]+.846],-90);box([.14,0,0],[.14,0,2.38],.73,.02,iron)}
+  else if(inv){camera=-117;hip=[0,0,1.23-.213*q];lean=180;leg=s=>foot([.045,s*.124,hip[2]+.846],-90);box([.16,0,0],[.16,0,2.38],.73,.02,iron)}
   if(!plank)arm=(s,p)=>hands([pike?.02:0,s*(id==='wide-pushup'?.43:id==='diamond-pushup'?.055:.29),dh+.051],[-1,s*.76,.05]);
   if(burpee){
    hip=keys(t,[0,0,.94],[-.16,0,.441],[-.54,0,.49],[-.16,0,.441],[0,0,1.09],[0,0,.94]);
    lean=keys(t,[2,0,0],[57,0,0],[73,0,0],[57,0,0],[0,0,0],[2,0,0])[0];
    leg=s=>foot(keys(t,[0,s*.15,.08],[0,s*.15,.08],[-1.28,s*.12,.128],[0,s*.15,.08],[0,s*.15,.235],[0,s*.15,.08]),-65*max(0,1-abs(t-.4)*5));
-   arm=(s,p)=>hands(keys(t,add(p,DOWN,.64),[.38,s*.24,.06],[.01,s*.24,.06],[.38,s*.24,.06],add(p,Z,.645),add(p,DOWN,.64)),[-1,s,0])
+   arm=(s,p)=>t<.6?hands(keys(t*.5/.6,add(p,DOWN,.64),[.38,s*.24,.06],[.01,s*.24,.06],[.38,s*.24,.06],[.38,s*.24,.06],[.38,s*.24,.06], [.38,s*.24,.06]),[-1,s,0]):hands(add(p,sag((12*(1-ease((t-.6)/.154)))+167*sin(PI*(t-.6)/.4),.64)),[-1,s,0])
   }
   move('Положение корпуса',plank?'Удержание':climb?'Колено к груди':burpee?'Упор лёжа':'Опускание',plank?'Дыхание':burpee?'Подъём и прыжок':'Возврат');camera=inv?-125:-65
  }else if(is('dips','assist-dips','bench-dips')){
-  const low=id==='bench-dips',assist=id==='assist-dips';lean=low?0:12+9*q;
+  const low=id==='bench-dips',assist=id==='assist-dips';lean=low?0:assist?6+7*q:12+9*q;
   hip=[low?.18:0,0,(low?.51:1.1)-.282*q];
-  leg=s=>low?foot([.935,s*.13,.081]):[[ -.28,s*.113,hip[2]-.641],[.057,s*.113,hip[2]-.418],-45];
+  leg=s=>assist?[[-.423,s*.125,hip[2]-.406],[.005,s*.125,hip[2]-.424],-75]:low?foot([.935,s*.13,.081]):[[ -.28,s*.113,hip[2]-.641],[.057,s*.113,hip[2]-.418],-45];
   const z=low?.44:1.015;
   arm=(s,p)=>hands([low?-.012:0,s*.283,z],BACK);
   if(low)bench([-.47,0,.352],[0,0,.352],.82);
   else for(const s of sides){tube([-.324,s*.283,z],[.32,s*.283,z],.025,steel);post([.302,s*.283,z])}
-  if(assist)pad([-.23,0,hip[2]-.52],[.196,0,hip[2]-.52],.45);
+  if(assist)pad([-.23,0,hip[2]-.512],[.196,0,hip[2]-.512],.45);
   track='shoulder';move('Упор','Сгибание локтей','Подъём')
  }else if(is('pullup','assist-pullup','chinup','neutral-pullup','leg-raise','hanging-knee','dead-hang')){
   const raise=is('leg-raise','hanging-knee'),assist=id==='assist-pullup',neutral=id==='neutral-pullup';
-  hold=id==='dead-hang';hip=[0,0,1.174+(raise||hold?0:q*.498)];lean=raise?0:-7*q;
+  hold=id==='dead-hang';hip=[0,0,1.174+(raise||hold?0:q*.498)];lean=raise||hold?0:-7*q;
   const w=id==='chinup'?.204:neutral?.254:.355;
   arm=(s,p)=>hands([0,s*w,2.36],[-.49,s*.96,-1]);
   leg=(s,h)=>{
    const k=add(h,sag(raise?101*q:assist?4:0,.427));
    const a=add(k,sag(assist?-79:id==='hanging-knee'?0:raise?88*q:-9,.421));return [a,k,-31]
   };
-  if(neutral)for(const s of sides)tube([-.19,s*w,2.36],[.19,s*w,2.36],.021,iron);else rack(2.36);
+  if(neutral){for(const s of sides){tube([-.19,s*w,2.36],[.19,s*w,2.36],.021,iron);tube([.19,s*w,2.36],[.19,s*.634,2.36],.025,steel);post([.19,s*.634,2.36])}}else rack(2.36);
   if(assist)pad([-.34,0,hip[2]-.526],[.14,0,hip[2]-.526],.41);
   if(raise)lower();track=raise?'ankle':'shoulder';move('Хват и вис',raise?'Подъём ног':hold?'Удержание':'Подтягивание','Контроль корпуса')
  }else if(is('lat-pulldown','wide-pulldown','close-pulldown','reverse-pulldown','high-row','straight-pulldown','face-pull','triceps-push','rope-pushdown','cable-crunch','ski-erg')){
@@ -192,8 +206,8 @@ function scene(ex,mus,t){
   else if(crunch){kneel();lean=17+44*q;bend=35*q;arm=(s,p)=>hands(add(p,[.172,-.075*s,-.04-.167*q]),[1,0,-1]);track='head'}
   else if(straightPull||ski){lean=ski?9+56*q:21;if(ski)hip=[-.166*q,0,.935-.123*q];arm=(s,p)=>straight(p,sag((ski?143:121)-(ski?155:131)*q,1))}
   else{
-   lean=-9;sit(false);tube([.28,-.295,.705],[.28,.295,.705],.064,dark);
-   arm=(s,p)=>hands(add(p,[.226+.07*q,s*(w-.193),(.59-.65*q)-(w-.33)*.36*(1-q)]),[-.85,s*.59,-1])
+   lean=id==="high-row"?-4:-9;sit(false);tube([.28,-.295,.705],[.28,.295,.705],.064,dark);
+   arm=(s,p)=>id==="high-row"?hands(add(p,[.49-.271*q,s*.105,.395-.495*q]),[-1,s*.45,-1]):hands(add(p,[.226+.07*q,s*(w-.193),(.59-.65*q)-(w-.33)*.36*(1-q)]),[-.85,s*.59,-1])
   }
   props=ls=>{
    const p=mix(ls[0].hand,ls[1].hand,.5),h=crunch?[-.35,0,1.88]:face?[1.12,0,1.486]:[push||ski||straightPull?.927:.226,0,push?2.08:2.1];
@@ -228,7 +242,7 @@ function scene(ex,mus,t){
    hip=[-.283,0,id==='seal-row'?.85:id==='pendlay-row'?.803:.85];
    if(id==='db-row'){
     bench([-.547,.14,.395],[.486,.14,.395],.28);
-    leg=s=>s>0?[[-.694,.14,.486],[-.273,.14,.486],-77]:foot([-.218,-.285,.08])
+    leg=s=>s>0?[[-.694,.14,.486],[-.273,.14,.455],-77]:foot([-.218,-.285,.08])
    }
    if(is('seal-row','chest-row')){
     bench([-.45,0,.677],[.16,0,id==='seal-row'?.677:1.04],.265);
@@ -242,14 +256,14 @@ function scene(ex,mus,t){
    const dest=low?[p[0]+.65-.38*f,s*(id==='machine-row'?.266:.15),p[2]-.083-.119*f]:[p[0]-.306*f,s*(id==='t-row'?.094:.307),p[2]-.646+.343*f];
    return hands(dest,[-1,s*.325,.08])
   };
-  if(id==='db-row')weights=false;
+  if(id==='db-row')weights=false;if(id==='chest-row')handAxis=X;
   props=ls=>{
    const a=ls[0].hand,b=ls[1].hand,p=one?a:mix(a,b,.5);
    if(id==='db-row')dumb(a,X);
    else if(id==='machine-row')for(const h of [a,b]){tube(add(h,Z,-.11),add(h,Z,.11),.017,dark);tube(h,[.81,h[1],.21],.032,iron)}
    else if(low){if(!one)tube(a,b,.021,steel);cable(p,[1.212,0,erg?.54:.39]);if(erg)tube([1.18,-.087,.52],[1.18,.087,.52],.199,iron)}
-   else if(is('t-row','meadows-row')){const end=add(p,id==='t-row'?X:Y,-1.37);end[2]=.04;tube(p,end,.023,steel);tube(p,add(p,unit(sub(p,end)),.09),.155,iron);if(!one)tube(a,b,.02,silver)}
-   else if(!inv)lengthBar(p,id==='pendlay-row'?.216:.144)
+   else if(is('t-row','meadows-row')){const end=id==='t-row'?[-1.28,0,.04]:[.11,-1.627,.04];tube(p,end,.023,steel);tube(p,add(p,unit(sub(p,end)),.09),.155,iron);if(!one)tube(a,b,.02,silver)}
+   else if(!inv&&!db)lengthBar(p,id==='pendlay-row'?.216:.144)
   };
   move('Исходное положение',erg?'Толчок и тяга':'Тяга к корпусу','Обратный ход')
  }else if(is('deadlift','rdl','db-rdl','single-rdl','stiff-deadlift','good-morning','trap-deadlift','sumo-deadlift','rack-pull','kb-swing','pull-through','power-clean','kb-clean','kb-snatch')){
@@ -260,20 +274,25 @@ function scene(ex,mus,t){
   hip=[-(one?.148:classic?.278:id==='stiff-deadlift'?.264:.34)*d,0,.935-(sumo?.301:id==='rack-pull'?.115:classic?.353:one?.052:id==='stiff-deadlift'?.054:.133)*d-.125*sin(catching*PI)];
   if(one)leg=(s,h)=>s===1?[add(h,sag(-lean,.845)),add(h,sag(-lean,.423)),-73]:foot([0,-.14,.08]);
   arm=(s,p)=>{
-   if(good)return hands(add(p,[.016,.181*s,.014]),[-1,s,-1]);
+   if(good)return hands(add(p,[-.084,.181*s,.039]),[-1,s,-1]);
    if(swing||id==='pull-through'){
     const a=swing?78-78*d:12-35*d;
     return hands(add(add(p,sag(a,.631)),Y,-.131*s),BACK)
    }
    if(clean&&id!=='power-clean'&&s>0)return armsDown(s,p);
    const v=[one?p[0]-.107*d:.087-(classic?.042:.06)*d,s*(sumo?.167:db?.271:id==='trap-deadlift'?.332:.267),p[2]-.644];
-   if(clean)return hands(keys(catching,v,add(p,[.135,0,-.218]),add(p,[.123,0,id==='kb-snatch'?.635:.05])),catching>.65?X:[-.54,s,1]);
+   if(clean){
+    const t=catching,dx=id==='kb-snatch'?.109:.165;
+    const goal=add(p,[dx,.025*s,id==='kb-snatch'?.627:.055]);
+    const pos=mix(v,goal,t);pos[0]+=.074*sin(PI*t);
+    return hands(pos,[.86*t,s*(1.12-.73*t),-.75])
+   }
    return hands(v,BACK)
   };
   handAxis=X;
   props=ls=>{
    const a=ls[0].hand,b=ls[1].hand,p=mix(a,b,.5);
-   if(good)lengthBar([ls[0].shoulder[0]-.074,0,a[2]+.03]);
+   if(good)lengthBar(p);
    else if(id==='trap-deadlift'){for(const s of sides){const h=add(p,Y,.33*s);tube(add(h,X,-.26),add(h,X,.26),.018,silver);for(const j of sides)tube(add(h,X,.26*j),add(h,Y,.26*s),.018,steel);tube(add(h,Y,.259*s),add(h,Y,.42*s),.026,silver);tube(add(h,Y,.32*s),add(h,Y,.393*s),.193,dark)}}
    else if(swing)bell(p);else if(id==='pull-through')cable(p,[-1.28,0,.09]);else if(clean&&id!=='power-clean')bell(a);
    else if(!db){lengthBar(p,classic?.216:.151);if(id==='rack-pull')for(const s of sides)block(.06,.388,s*.786,.25)}
@@ -298,19 +317,24 @@ function scene(ex,mus,t){
   lower();
   const wall=id==='wall-sit',hack=id==='hack-squat',jump=is('box-jump','jump-squat'),front=is('front-squat','goblet','zercher','thruster','wall-ball'),press=is('thruster','wall-ball');
   hold=wall;const d=wall?1:press?1-clamp(q*1.68):jump?max(0,(q-.4)/.6):q,f=press?clamp((q-.61)/.39):0;
-  const air=jump?sin(PI*clamp((t-.615)/.28)):0,onBox=id==='box-jump'?ease((t-.62)/.28):0;
+  const air=jump?sin(PI*clamp((t-.58)/.355)):0,onBox=id==='box-jump'?ease((t-.58)/.355):0;
   const dx=.715*onBox,dz=.365*onBox+.278*air;
-  if(id==='box-jump')block(.715,.365);
+  if(id==="box-jump")block(.715,.365);
   lean=wall?0:hack?-36:id==='sissy'?-26*d:front?17*d:smith?13*d:30*d;
   spread=id==='plie'?.317:.182;
   hip=[dx-(wall?.426:id==='sissy'?-.141:hack?.33-.185*d:smith?.132+.126*d:front?.166*d:.245*d),0,.931+dz-(hack?.063:0)-(wall?.377:id==='sissy'?.204:hack?.407:smith?.455:.467)*d-(id==='plie'?.04:0)];
   leg=(s,h)=>id==='pistol'&&s>0?[add(h,sag(30+62*d,.84)),add(h,sag(30+62*d,.423)),45]:foot([dx,s*spread,.08+dz+(id==='sissy'?.062*d:0)],id==='sissy'?-29*d:0);
   if(wall)box([-.593,0,0],[-.593,0,1.65],.671,.056);
-  if(id==='box-squat')block(-.365,.355);
+  if(elapsed>.66&&id==='box-jump'){
+   const v=(elapsed-.66)/.34,k=ease(v),a=ease(v*1.7),b=ease((v-.43)/.57);
+   hip=[.715*(1-k),0,.931+.365*(1-k)-.149*sin(PI*k)];lean=15*sin(PI*k);
+   leg=s=>{const f=s<0?a:b;return foot([.715*(1-f),s*.182,.08+.365*(1-f)+.151*sin(PI*f)])}
+  }
+  if(id==="box-squat"){hip[0]-=.077*d;hip[2]+=.01*d;lean=36*d;block(-.365,.355)}
   if(hack){pad([-.205,0,.18],[-1.076,0,1.445],.51);box([-.205,0,.018],[.282,0,.018],.681,.04)}
   arm=(s,p)=>{
    if(id==='plie')return hands(add(p,[.113,-s*.139,-.62]));
-   if(id==='belt-squat'||wall||jump||is('sissy','pistol'))return straight(p,sag(jump?10+142*air:wall?14:84,1));
+   if(id==='belt-squat'||wall||jump||is('sissy','pistol'))return straight(p,sag(jump?10+114*air:wall?14:84,1));
    if(front||hack)return hands(add(p,[hack?.18:.167,s*(id==='goblet'?-.131:id==='wall-ball'?-.077:.049),id==='zercher'?-.102:.023+f*.593]),[1,s*.31,id==='front-squat'?0:-1]);
    return hands(add(p,[-.083,.203*s,.01]),[-1,s*.6,-1])
   };
@@ -319,9 +343,13 @@ function scene(ex,mus,t){
    const h=mix(ls[0].hand,ls[1].hand,.5);
    if(id==='plie'||id==='goblet')dumb(h,Z);
    else if(id==='wall-ball'){ball(add(h,[.082+.54*f*f,0,.02+.48*f*f]),.138,iron);box([.984,0,0],[.984,0,2.77],.51,.03)}
-   else if(id==='belt-squat'){tube(hip,[hip[0],0,.211],.015,iron);tube([hip[0],0,.148],[hip[0],0,.245],.154,dark)}
+   else if(id==='belt-squat'){const mid=add(hip,[sin(lean*rad),0,cos(lean*rad)],.106);
+    tube(add(mid,Z,-.049),add(mid,Z,.049),.184,iron,.146);
+    for(const s of sides)tube(add(mid,[.092,s*.142,-.033]),[hip[0]+.093,0,hip[2]-.216],.018,steel);
+    tube([hip[0]+.093,0,hip[2]-.216],[hip[0]+.093,0,.064],.011,silver);
+    tube([hip[0]+.093,0,0],[hip[0]+.093,0,.069],.082,dark)}
    else if(hack)for(const l of ls)pad(add(l.shoulder,[-.186,0,.062]),add(l.shoulder,[.094,0,.158]),.131);
-   else if(equip==='barbell'||smith)lengthBar(smith?[-.21,0,h[2]+.045]:front?[h[0]-.053,0,h[2]]:add(h,Z,.046))
+   else if(equip==='barbell'||smith)lengthBar(smith?[-.21,0,h[2]]:h)
   };
   move('Опора на стопы',press?'Вставание и жим':wall?'Удержание':'Приседание',jump?'Прыжок и приземление':wall?'Дыхание':'Возврат')
  }else if(is('lunge','bulgarian','split-squat','walk-lunge','reverse-lunge','stretch-hip','step-up')){
@@ -335,6 +363,10 @@ function scene(ex,mus,t){
    const f=ease((t-.55)/.43);
    hip[0]=.547+.339*f;
    leg=s=>s<0?foot([.895,-.133,.08]):foot([.032+.811*f,.14,.08+.149*sin(PI*f)+.069*(1-f)],-52*(1-f))
+  }
+  if(elapsed>.66&&id==='walk-lunge'){
+   const v=(elapsed-.66)/.34,k=ease(v);hip=[.886*(1-k),0,.912-.045*sin(PI*k)];
+   leg=s=>{const f=s>0?ease(v*1.65):ease((v-.38)/.62);return foot([(s<0?.895:.843)*(1-f),s<0?-.133:.14,.08+.118*sin(PI*f)])}
   }
   if(bul)bench([-.763,0,.362],[-.487,0,.362],.611);
   if(stretch)leg=s=>s<0?foot([.517,-.14,.081]):[[-.485,.138,.07],[-.066,.138,.054],-89];
@@ -357,7 +389,7 @@ function scene(ex,mus,t){
    if(calf){leg=s=>foot([.433,s*.135,.08+.08*q],-31*q)}
    else if(open){const a=.08+.865*(id==='hip-add'?1-q:q);camera=-19;leg=(s,h)=>{const k=add(h,[.422*cos(a),s*.422*sin(a),-.063]);return [add(k,[.027,0,-.414]),k,0]}}
    else if(!wrist)leg=(s,h)=>{const k=add(h,[.424,0,-.019]),a=id==='leg-ext'?-5+91*q:82-(id==='leg-curl'?94:87)*q;return [add(k,sag(a,.42)),k,a]};
-   arm=(s,p)=>wrist?[[.58,s*.182,.653+(id==='wrist-curl'?1:-1)*.063*(2*q-1)],[.265,s*.18,.704]]:hands([.015,s*.264,.47],BACK);
+   arm=(s,p)=>wrist?[[.58,s*.182,.653+(id==='wrist-curl'?1:-1)*.063*(2*q-1)],[.249,s*.18,.724]]:hands([.015,s*.264,.47],BACK);
    if(wrist){bar=true;pad([.202,0,.58],[.486,0,.58],.54)}
   }
   if(!wrist)props=ls=>{
@@ -385,7 +417,7 @@ function scene(ex,mus,t){
  }else if(is('hip-thrust','glute-bridge','machine-thrust','single-thrust','frog-pump')){
   lower();track='hip';const benchTop=is('hip-thrust','machine-thrust'),frog=id==='frog-pump';
   const pivot=[-.535,0,benchTop?.538:.131];
-  lean=benchTop?-55-35*q:-90-24*q;hip=add(pivot,sag(-lean,.55));
+  lean=id==="machine-thrust"?-59-29*q:benchTop?-55-35*q:-90-24*q;hip=add(pivot,sag(-lean,.55));
   if(benchTop)bench([-.681,0,.371],[-.374,0,.371],.776);
   leg=(s,h)=>id==='single-thrust'&&s>0?[add(h,[.579,0,.579]),add(h,[.297,0,.297]),42]:[[.48,s*(frog?.043:.16),.08],joint(h,[.48,s*(frog?.043:.16),.08],[.1,frog?s*1.52:0,1],.431,.437),0];
   const b=add(hip,Z,.153);
@@ -427,11 +459,11 @@ function scene(ex,mus,t){
   const dip=id==='push-press'?sin(PI*clamp(q*3)):0;
   hip[2]-=.157*dip;hip[0]-=.073*dip;
   if(ext){lean=id==='cable-overhead'?19:0;weights=false;arm=(s,p)=>{const e=add(p,[.08,-s*.079,.293]);return [add(e,sag(299-139*q-(id==='cable-overhead'?23:0),.345)),e]}}
-  else arm=(s,p)=>land?s<0?hands(add(p,[.169+.308*q,0,.075+.37*q])):armsDown(s,p):
+  else arm=(s,p)=>land?s<0?hands([1.66-2.116*cos(.79+.183*q),-.193,.064+2.116*sin(.79+.183*q)],[.18,-.21,-1]):armsDown(s,p):
     hands(add(p,[smith?.137:.215-.172*q,s*((arnold?-.052+.173*sin(q*PI):.175)*(1-q)+.059*q),.026+.614*q]),[.178,s,-1]);
   bar=!ext&&!land&&(smith||equip==='barbell');if(arnold)handAxis=[cos(q*PI/2),sin(q*PI/2),0];
   props=ls=>{
-   if(land){const p=ls[0].hand,b=[1.637,-.192,.064];tube(p,b,.022,steel);tube(mix(p,b,.065),mix(p,b,.109),.127,dark)}
+   if(land){const p=ls[0].hand,b=[1.66,-.193,.064];tube(p,b,.022,steel);tube(mix(p,b,.081),mix(p,b,.12),.127,dark);block(1.66,.065,-.193,.26,.23)}
    if(id==='overhead-ext')dumb(mix(ls[0].hand,ls[1].hand,.5),Z);
    if(id==='cable-overhead')post([-.518,0,.487]);
    if(id==='cable-overhead')for(const l of ls)cable(l.hand,[-.518,l.s*.061,.46]);
@@ -469,7 +501,13 @@ function scene(ex,mus,t){
   handAxis=is('hammer','kickback')?X:Y;
   arm=(s,p)=>{
    if((conc||kick)&&s>0)return hands([.308,.29,conc?.645:.724]);
-   const e=add(p,sag(kick?-84:pre?42:conc?13:4,.318));
+   const e=add(p,sag(kick?-84:id==="machine-curl"?49:pre?42:conc?13:id==="cable-curl"?11:4,.318));
+   if(is('curl','db-curl','ez-curl','reverse-curl','cable-curl')){
+    const w=id==='db-curl'?.264-.052*q:id==='ez-curl'?.237:id==='reverse-curl'?.224:id==='cable-curl'?.157:.193;
+    const a=id==='db-curl'?6+137*q:id==='reverse-curl'?11+117*q:id==='cable-curl'?19+117*q:10+131*q;
+    if(id==='db-curl')handAxis=[cos(q*PI/2),sin(q*PI/2),0];
+    return [add(add(e,sag(a,sqrt(.344**2-(w-.193)**2))),Y,s*(w-.193)),e]
+   }
    return [add(e,sag(kick?2-85*q:pre?47+108*(ext?1-q:q):10+131*q,.343)),e]
   };
   bar=equip==='barbell';if(conc||kick)weights=false;
@@ -490,7 +528,11 @@ function scene(ex,mus,t){
   if(get){lean=-90+90*clamp(q*1.39);camera=-46}
   leg=(s,h)=>{
    const v=bug?(s>0?q:0):bike?.5+.5*s*sin(loop):0;
-   if(get)return foot(s<0?[.475,-.153,.082]:keys(q,[.831,.116,.085],[.821,.137,.085],[-.31,.242,.085],[-.37,.166,.113],[.279,.13,.082]));
+   if(get){
+    if(s<0)return foot([.475,-.153,.082]);
+    const v=ease((q-.16)/.41),u=ease((q-.77)/.23);
+    return foot([.831-1.228*v+.676*u,.116+.282*sin(PI*v),.085+.117*sin(PI*v)+.127*sin(PI*u)],-49*v*(1-u))
+   }
    if(bug||bike||fold||rev||hold){
     const k=add(h,sag(rev?166+42*q:fold?102+46*q:hold?107:176-67*v,.428));
     return [add(k,sag(fold?102+46*q:hold?107:rev?96+42*q:90+19*v,.421)),k,45]
@@ -522,7 +564,7 @@ function scene(ex,mus,t){
   move('Положение корпуса',id==='pallof'?'Жим':hold?'Удержание':id==='woodchop'?'Поворот':'Прокат','Возврат')
  }else if(is('run','treadmill','sprint','farmer','walk','incline-walk','stairs','ellipse','bike','air-bike','sled-push','swim')){
   lower();track='ankle';const cycle=is('bike','air-bike'),ell=id==='ellipse',stair=id==='stairs',fast=is('run','treadmill','sprint'),sled=id==='sled-push',swim=id==='swim',belt=is('treadmill','incline-walk');
-  lean=swim?90:cycle?29:sled?38:fast?12:5;camera=-68;handAxis=X;
+  lean=swim?90:cycle?29:sled?38:id==="treadmill"?8:fast?12:5;camera=-68;handAxis=X;
   hip=swim?[0,0,.447]:cycle?[0,0,.895]:[sled?-.181:0,0,(stair?.985:ell?.941:fast?.871:sled?.767:.893)+.029*cos(loop*2)];
   const step=id==='sprint'?.456:fast?.374:.296;
   leg=(s,h)=>{
@@ -559,8 +601,8 @@ function scene(ex,mus,t){
   };
   if(boxer)tube([1.028,0,.504],[1.028,0,1.956],.211,dark);
   if(!jack&&!boxer)props=ls=>{for(const l of ls){let a=l.hand;for(let i=1;i<=21;i++){
-   const k=i/21,b=rope?[(1-k)*l.hand[0]+1.064*sin(loop)*sin(k*PI/2),l.hand[1]*(1-k),l.hand[2]+1.025*cos(loop)*sin(k*PI/2)]:[l.hand[0]+1.46*k,l.hand[1],(1-k)*(.969+l.s*.211*sin(loop*2-12*k))+.071*k];
-   tube(a,b,rope?.007:.022,steel);a=b
+   const k=i/21,b=rope?[(1-k)*l.hand[0]+1.064*sin(loop)*sin(k*PI/2),l.hand[1]*(1-k),l.hand[2]+.972*cos(loop)*sin(k*PI/2)]:[l.hand[0]+1.46*k,l.hand[1],(1-k)*(.969+l.s*.211*sin(loop*2-12*k))+.071*k];
+   tube(a,b,rope?.010:.022,steel);a=b
   }}};
   move('Стойка',boxer?'Удар':jack||rope?'Прыжок':'Волна','Возврат')
  }else if(is('stretch-hams','stretch-quad','stretch-chest','stretch-shoulder','stretch-calf')){
@@ -568,11 +610,34 @@ function scene(ex,mus,t){
   if(id==='stretch-hams'){lean=49;hip=[-.17,0,.804];leg=s=>s<0?foot([.288,-.138,.118],43):foot([-.221,.138,.081]);lower()}
   if(id==='stretch-quad'){lean=-6;leg=(s,h)=>s<0?[[-.249,-.143,.883],[-.029,-.142,.516],-131]:foot([0,.126,.082]);arm=(s,p)=>s<0?hands([-.249,-.143,.883]):armsDown(s,p);lower()}
   if(id==='stretch-shoulder')arm=(s,p)=>s<0?hands([.162,.395,1.422],[1,0,0]):hands([.318,.032,1.542],[1,0,-1]);
-  if(id==='stretch-chest'){camera=32;twist=15;arm=(s,p)=>s<0?[[-.11,-.508,1.791],[-.11,-.508,1.456]]:armsDown(s,p);box([-.12,-.611,0],[-.12,-.611,1.97],.06,.588)}
-  if(id==='stretch-calf'){camera=-109;lean=17;hip=[.057,0,.823];leg=s=>foot([s*.251,s*.142,.082]);arm=(s,p)=>hands([.835,s*.244,1.438]);box([.916,0,0],[.916,0,1.863],.723,.06)}
+  if(id==='stretch-chest'){camera=32;twist=15;arm=(s,p)=>s<0?[[-.11,-.508,1.791],[-.11,-.508,1.456]]:armsDown(s,p);box([-.12,-.575,0],[-.12,-.575,1.97],.06,.588)}
+  if(id==='stretch-calf'){camera=-109;lean=17;hip=[.057,0,.823];leg=s=>foot([s*.251,s*.142,.082]);arm=(s,p)=>hands([.788,s*.244,1.438]);box([.916,0,0],[.916,0,1.863],.723,.06)}
   move('Положение тела','Удержание','Спокойное дыхание')
  }else throw Error('Нет движения: '+id);
  // Resolve joint centres before adding the muscle volumes and equipment.
+ const enter=ease(t/.245)-ease((t-.735)/.265),out=1-enter;
+ if(hold||id==='stretch-hip'){
+  hold=true;move('Вход в позу','Удержание','Выход из позы');
+  if(id==='wall-sit'){hip[2]+=.243*out;arm=(s,p)=>straight(p,sag(14+54*out,1))}
+  if(id==='plank'){hip[2]+=.074*out;lean+=7*out;hip[0]=-.551*sin(lean*rad);leg=(s,h)=>{const k=add(h,sag(-79+28*out,.429));return [add(k,sag(-81-15*out,.431)),k,-55]}}
+  if(id==='l-sit'){hip[2]-=.088*out;leg=(s,h)=>[add(h,sag(90-11*out,.849)),add(h,sag(90-11*out,.425)),49-29*out]}
+  if(id==='dead-hang'){hip[2]+=.094*out;leg=(s,h)=>{const k=add(h,sag(38*out,.429));return [add(k,sag(-9-38*out,.428)),k,-31]}}
+  if(id==='hollow'){lean-=14*out;leg=(s,h)=>[add(h,sag(107-15*out,.849)),add(h,sag(107-15*out,.428)),45-31*out];arm=(s,p)=>straight(p,sag(249+23*out,1))}
+  if(id==='child-pose'){hip= [0,0,.061];hip=add(hip,sag(180+58*enter,.423));lean=90+11*enter;arm=(s,p)=>hands([.551+.30*enter,s*.21,.054],[-1,s,0])}
+  if(is('copenhagen','side-plank')){const cop=id==='copenhagen';hip[2]-=out*(cop?.225:.187);lean+=(cop?19:18)*out;const ll=leg;leg=(s,h)=>{let [a,k,r]=ll(s,h);return [add(a,Z,(cop?.225:.187)*out),add(k,Z,(cop?.115:.093)*out),r]}}
+  if(id==='stretch-hip'){hip[0]-=.151*out;hip[2]+=.045*out;lean=12*out}
+  if(id==='stretch-hams'){lean=9+40*enter;hip= mix([-.05,0,.859],hip,enter)}
+  if(id==='stretch-calf'){lean=8+9*enter;hip[0]-=.061*out}
+  if(id==='stretch-shoulder'){arm=(s,p)=>hands(mix(add(p,[.283,s*.061,-.558]),s<0?[.21,.375,1.422]:[.318,.032,1.542],enter),[.71,s*.47,-.42])}
+  if(id==='stretch-chest'){twist=15*enter-12*out;hip[0]-=.09*out;arm=(s,p)=>s<0?hands([-.11,-.508,1.791],[0,-1,-1]):armsDown(s,p)}
+  if(id==='stretch-quad'){const ankle=add([-.029,-.142,.516],sag(-149+64*out,.426));leg=s=>s<0?[ankle,[-.029,-.142,.516],-131+53*out]:foot([0,.126,.082]);arm=(s,p)=>s<0?hands(mix(add(p,[0,-.059,-.64]),ankle,enter)):armsDown(s,p)}
+ }
+ if(id==='zercher'){
+  arm=(s,p)=>{const e=add(p,[.164,s*.013,-.27]);return [add(e,[.164,-.138*s,.264]),e]};
+  props=ls=>lengthBar(add(mix(ls[0].elbow,ls[1].elbow,.5),[.045,0,.028]))
+ }
+ if(is('squat','box-squat','smith-squat','front-squat')){const old=arm;arm=(s,p)=>{const [h,e,pole]=old(s,p);if(smith)h[0]=-.21;else if(is('front-squat','zercher'))h[0]-=.053;else h[2]+=.046;return hands(h,pole)}}
+ if(is('high-row','neutral-pullup','machine-ohp','dips','assist-dips','close-pulldown','l-sit'))handAxis=X;
  const upAt=a=>[sin(a*rad)*cos(twist*rad),sin(a*rad)*sin(twist*rad),cos(a*rad)];
  const axis=upAt(lean+bend),side0=[-sin(twist*rad),cos(twist*rad),0];
  const side=add(mul(side0,cos(roll*rad)),cross(side0,axis),-sin(roll*rad)),front=cross(side,axis);
@@ -580,7 +645,7 @@ function scene(ex,mus,t){
  const skullAxis=upAt(lean+bend+headTilt),face=cross(side,skullAxis),head=add(chest,skullAxis,.209);
  const center=(v,w=0,f=0)=>add(add(add(chest,axis,v),side,w),front,f);
  const at=(d,w=0,f=0)=>add(add(add(head,skullAxis,d),side,w),face,f);
- const base=add(hip,axis,-.058);
+ const equipment=shapes.slice(),base=add(hip,axis,-.058);
  tube(base,center(.052),.203,skin,.127,side,'body');
  tube(add(hip,axis,-.086),add(hip,axis,.114),.174,cloth,.12,side,'short');
  tube(add(hip,axis,.083),add(hip,axis,.123),.16,dark,.111,side);
@@ -592,13 +657,13 @@ function scene(ex,mus,t){
  for(const s of sides){
   const shoulder=center(0,s*.193),pelvis=add(hip,roll?side:Y,s*.102);
   let [hand,e,pole]=arm(s,shoulder);
-  if(!e&&len(sub(hand,shoulder))>.665)hand=add(shoulder,unit(sub(hand,shoulder)),.661);
+  if(!e&&!is("pullup","assist-pullup","neutral-pullup","dead-hang","chinup","leg-raise","hanging-knee","pushup","wide-pushup","diamond-pushup","incline-pushup","decline-pushup","plank","wall-sit")&&len(sub(hand,shoulder))>.665)hand=add(shoulder,unit(sub(hand,shoulder)),.661);
   const elbow=e||joint(shoulder,hand,pole||BACK);
   const [ankle,k,angle=0]=leg(s,pelvis);
-  const knee=k||joint(pelvis,ankle,is('leg-press','press-calf')?[-1,0,1]:[1,(spread-.14)*s*1.65,0],.429,.431);
+  const knee=k||joint(pelvis,ankle,is('crunch','decline-crunch','russian-twist')?[0,s*.06,1]:is('leg-press','press-calf')?[-1,0,1]:[1,(spread-.14)*s*1.65,0],.429,.431);
   const fw=roll?[0,1,0]:[cos(angle*rad),0,sin(angle*rad)],sole=roll?X:[sin(angle*rad),0,-cos(angle*rad)];
   const toe=add(add(ankle,fw,.188),sole,.042);
-  const limb={s,hip:pelvis,shoulder,elbow,hand,knee,ankle,toe,head};limbs.push(limb);
+  const limb={s,hip:pelvis,shoulder,elbow,hand,knee,ankle,toe,head,fw,sole};limbs.push(limb);
   const mark=mode==='arms'?[shoulder,elbow,hand]:[pelvis,knee,ankle];links.push(mark);
   const ear=at(0,.089*s,-.002);tube(ear,add(ear,side,s*.016),.021,iron,.021,face);
   oval(center(.061,.039*s,-.018),center(-.141,.089*s,.01),.126,skin,.104,side);
@@ -644,25 +709,25 @@ function scene(ex,mus,t){
   oval(add(heel,fw,.017),add(ankle,fw,.102),.056,dark,.058,footSide);
   tube(add(heel,sole,.032),add(add(toe,fw,.022),sole,.026),.061,light,.016,footSide,'short');
   for(let j=0;j<3;j++){const v=add(add(ankle,fw,.049+j*.022),sole,-.022+j*.004);tube(add(v,footSide,-.044),add(v,footSide,.044),.004,steel)}
-  if(weights)dumb(hand,handAxis)
+  if(weights){const start=shapes.length;dumb(hand,id==='db-curl'||id==='arnold'?[handAxis[0]*s,handAxis[1],0]:handAxis);equipment.push(...shapes.slice(start))}
  }
  if(is('pushup','wide-pushup','incline-pushup','decline-pushup','diamond-pushup','hspu','pike-pushup','pigeon'))track='shoulder';
  if(is('press-calf'))track='toe';
  if(is('mountain-climber')){mode='legs';track='knee'}
  if(id==='side-abd')track='ankle';
- if(id==='stretch-hip'){hold=true;move('Опора','Удержание','Дыхание')}
+ if(id==='stretch-hip'){hold=true;move('Вход в позу','Удержание','Выход из позы')}
  if(is('kb-swing','pull-through'))move('Опора и хват','Таз назад','Разгибание бёдер');
  if(is('deadlift','trap-deadlift','rack-pull','sumo-deadlift','power-clean','pendlay-row','db-rdl','rdl','single-rdl','row','leg-press','smith-squat','squat','lying-leg-curl','seated-leg-curl','wall-sit','bulgarian','leg-ext','hip-thrust','machine-thrust','cable-crunch','triceps-push','cable-overhead','lat-pulldown','machine-row','ab-wheel','cable-row','pushup','dead-bug'))camera=-68;
  if(is('lateral','jumping-jack','cable-lateral','machine-lateral','fire-hydrant'))camera=-24;
  if(is('stretch-hip','stretch-quad','cobra','step-up','donkey-kick','stretch-hams','cat-cow','pike-pushup','incline-walk'))camera=-78;
  if(is('pullover','skull','incline-fly','fly','bench','smith-bench','smith-incline','incline-bench','cg-bench','db-bench','incline-db','floor-press','db-decline','decline-bench'))elev=28;
  if(is('dead-bug','bird-dog'))track='ankle';
- if(bar)lengthBar(mix(limbs[0].hand,limbs[1].hand,.5));
+ const markEquip=shapes.length; if(bar)lengthBar(mix(limbs[0].hand,limbs[1].hand,.5));
  props(limbs);
  target=limbs[is('side-abd','dead-bug')?1:0][track];
  if(ex.id==='plank'||ex.id==='hollow'||ex.id==='l-sit'||ex.id==='wall-sit'||ex.id==='side-plank'||ex.id==='copenhagen'||ex.id==='dead-hang'||ex.id==='child-pose')cue[1]='Удержание';
  if(bar&&track==='hand')target=mix(limbs[0].hand,limbs[1].hand,.5);
- return {shapes,limbs,links,mode,camera,elev,cue,hold,warning,target};
+ equipment.push(...shapes.slice(markEquip));return {equipment,side,front,axis,skullAxis,hip,chest,handAxis,shapes,limbs,links,mode,camera,elev,cue,hold,warning,target};
 }
 /* Indexed surfaces of revolution. The same depth buffer works offline and on
    devices that refuse WebGL contexts. Normals are shaded in camera space. */

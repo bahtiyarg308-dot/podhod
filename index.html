@@ -1680,6 +1680,11 @@ html[data-oled="1"][data-look="noir"]:not([data-theme="light"]){--bg:#000;--surf
 .gym-big .gym-controls{border-radius:0}
 .gym-big [data-gctrl=expand]{color:#86e1ff;transform:scale(.8)}
 @media(max-height:480px){.gym-big .gym-key{display:none}.gym-big .gym-tabs{margin:0 auto}.gym-big .gym-tabs button{min-height:31px}}
+.gym-zoom,.gym-style{position:absolute;background:#090e17bf;border:1px solid #ffffff27;color:white;border-radius:20px;display:flex;align-items:center}
+.gym-zoom{right:10px;bottom:10px;flex-direction:column}
+.gym-zoom button{font:500 22px/1 system-ui;width:38px;height:38px;text-align:center}
+.gym-style{left:10px;top:10px;font:500 12px var(--f-body);padding:9px 13px}
+.gym-style:disabled{opacity:.79}
 </style>
 </head>
 <body>
@@ -1698,7 +1703,7 @@ html[data-oled="1"][data-look="noir"]:not([data-theme="light"]){--bg:#000;--surf
 <div id="sheet-root"></div>
 <input type="file" id="imp-file" accept=".json,application/json" data-ch="imp" hidden>
 
-<script src="app.js?v=139ee1b05b"></script>
+<script src="app.js?v=3d6f6454c0"></script>
 <script>window.__podhod||document.body.insertAdjacentHTML('beforeend','<p style="padding:28px 20px;font:16px/1.5 system-ui,sans-serif;color:#999">Не удалось загрузить приложение. Проверьте интернет и обновите страницу.</p>')</script>
 
 </body>
