@@ -1685,6 +1685,22 @@ html[data-oled="1"][data-look="noir"]:not([data-theme="light"]){--bg:#000;--surf
 .gym-zoom button{font:500 22px/1 system-ui;width:38px;height:38px;text-align:center}
 .gym-style{left:10px;top:10px;font:500 12px var(--f-body);padding:9px 13px}
 .gym-style:disabled{opacity:.79}
+
+.quick-map{display:flex;align-items:center;justify-content:center;gap:14px;background:var(--surface-2);border-radius:16px;margin-bottom:12px;padding:12px;font-size:13px;line-height:1.55}
+.quick-map .anat{width:46%;height:auto;max-width:min(185px,24dvh);margin:0;flex:none}
+.quick-map>div{overflow-wrap:anywhere}
+.quick-map b{display:block;color:var(--accent);margin-bottom:5px}
+.quick-tech .gym-steps li{font-size:15px;color:var(--ink)}
+.quick-tech .gym-steps i{background:var(--accent-soft);color:var(--ink)}
+/* Local pull-up video for the pilot card. */
+.pullup-clip{margin:0 0 11px}
+.pullup-frame{background:#121419;border-radius:16px;aspect-ratio:16/9;overflow:hidden}
+.pullup-frame video{display:block;width:100%;height:100%;object-fit:contain}
+.pullup-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0 0;font-size:12px;color:var(--muted)}
+.pullup-toggle{min-width:76px;white-space:nowrap;line-height:1.15}
+.pullup-clip [hidden]{display:none!important}
+.pullup-unavailable{margin:4px 0 0}
+[data-quick="pullup"] .quick-map{margin-top:12px;margin-bottom:0}
 </style>
 </head>
 <body>
@@ -1703,7 +1719,7 @@ html[data-oled="1"][data-look="noir"]:not([data-theme="light"]){--bg:#000;--surf
 <div id="sheet-root"></div>
 <input type="file" id="imp-file" accept=".json,application/json" data-ch="imp" hidden>
 
-<script src="app.js?v=3d6f6454c0"></script>
+<script src="app.js?v=5bb88be702"></script>
 <script>window.__podhod||document.body.insertAdjacentHTML('beforeend','<p style="padding:28px 20px;font:16px/1.5 system-ui,sans-serif;color:#999">Не удалось загрузить приложение. Проверьте интернет и обновите страницу.</p>')</script>
 
 </body>

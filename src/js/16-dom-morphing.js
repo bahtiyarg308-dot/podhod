@@ -8,6 +8,7 @@ function morph(a, b) {
   if (a.nodeType === 3 || a.nodeType === 8) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
   // The viewer owns its canvas dimensions, current frame and controls.
   if (a.dataset?.gym && a.dataset.gym === b.dataset?.gym) return;
+  if (a.hasAttribute('data-pullup-clip') && b.hasAttribute('data-pullup-clip')) return;
   syncAttrs(a, b);
   const tag = a.tagName;
   if (tag === 'INPUT') { if (document.activeElement !== a) { const v = b.getAttribute('value') ?? ''; if (a.value !== v) a.value = v; } return; }

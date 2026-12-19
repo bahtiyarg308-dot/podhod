@@ -1,9 +1,9 @@
-/* Exercise sheet. Playback is transient and never stored in a workout. */
-const gymButton = (id,name) => `<button class="gym-open" data-act="techOpen" data-id="${esc(id)}" aria-label="Техника выполнения: ${esc(name)}">${esc(name)}<span>${icon('play','ic-f')} 3D</span></button>`;
+/* Exercise sheet. Local technique media never changes a workout. */
+const gymButton = (id,name) => `<button class="gym-open" data-act="techOpen" data-id="${esc(id)}" aria-label="Техника выполнения: ${esc(name)}">${esc(name)}<span>Техника</span></button>`;
 const gymSteps = {
  'smith-bench':['Сведи лопатки. Упрись стопами в пол.','Плавно опусти гриф к нижней части груди.','Выжми гриф вверх, сохраняя таз на скамье.'],
  'smith-incline':['Угол скамьи 30–45°. Прижми лопатки.','Опускай гриф к верху груди, кисти над локтями.','Выжми гриф плавно, не поднимая плечи.'],
- 'incline-db':['Упрись стопами, удерживай гантели над грудью.','Опускай гантели одновременно и без рывка.','Выжми их вверх, не сталкивая вверху.'],
+ 'incline-db':['Ляг на наклонную скамью. Держи гантели над грудью.','Опусти гантели по сторонам груди.','Выжми их вверх, не сталкивая вверху.'],
  'lat-pulldown':['Зафиксируй бёдра под валиками.','Веди локти вниз, рукоять к верхней части груди.','Разогни руки плавно, не раскачивайся.'],
  'machine-row':['Настрой сиденье и упрись грудью в подушку.','Своди лопатки, тяни локти назад.','Выпрями руки, сохраняя опору грудью.'],
  'cable-row':['Сядь ровно, оставь колени чуть согнутыми.','Веди рукоять к животу, локти вдоль тела.','Выпрями руки без раскачивания корпуса.'],
@@ -11,15 +11,15 @@ const gymSteps = {
  'triceps-push':['Держи локти у корпуса, плечи опусти.','Разгибай руки, не двигая плечами.','Согни локти, сохраняя их положение.'],
  'db-curl':['Встань устойчиво, ладони вперёд.','Согни руки, не выводя локти вперёд.','Плавно опусти гантели без раскачки.'],
  'hammer':['Держи гантели ладонями друг к другу.','Согни локти, не разворачивая кисти.','Опусти гантели, сохраняя нейтральный хват.'],
- 'cable-overhead':['Повернись спиной к блоку, локти направь вверх.','Выпрями руки вперёд и вверх.','Плавно согни локти, не разводя их в стороны.'],
+ 'cable-overhead':['Встань спиной к блоку. Канат за головой, локти вверх.','Выпрями руки вперёд и вверх.','Плавно согни локти, не разводя их в стороны.'],
  'reverse-pec-deck':['Прижми грудь к опоре. Слегка согни локти.','Разведи руки до линии корпуса.','Плавно сведи руки, не поднимай плечи.'],
- 'smith-squat':['Поставь стопы немного впереди грифа.','Согни колени по направлению носков.','Встань с опорой на всю стопу.'],
+ 'smith-squat':['Положи гриф на трапеции. Стопы чуть впереди грифа.','Присядь, направляя колени вдоль носков.','Встань с опорой на всю стопу.'],
  'db-rdl':['Слегка согни колени. Держи гантели у бёдер.','Отведи таз назад. Веди гантели вдоль ног.','Выпрямись, не отклоняясь назад.'],
  'seated-leg-curl':['Прижми бёдра, валик расположи над пятками.','Заведи голени под сиденье без рывка.','Медленно разогни ноги, не отрывая таз.'],
  'lying-leg-curl':['Совмести колени с осью тренажёра.','Сгибай ноги, сохраняя таз на опоре.','Опускай валик без удара о стопку весов.'],
  'smith-calf':['Расположи гриф на трапециях.','Поднимись на носки без пружинящего движения.','Плавно опусти пятки.'],
  'seated-calf':['Поставь носки на опору. Валик над коленями.','Подними пятки и задержись наверху.','Медленно вернись в исходное положение.'],
- 'dead-bug':['Прижми поясницу, вытяни руки вверх.','Опусти противоположные руку и ногу.','Верни их обратно. Повтори на другую сторону.'],
+ 'dead-bug':['Ляг на спину, поясница на полу. Руки вверх, бёдра вертикально, колени согнуты.','Опусти противоположные руку и ногу.','Верни их обратно. Повтори на другую сторону.'],
  'leg-press':['Прижми таз и спину, стопы на платформе.','Сгибай ноги до комфортной глубины без отрыва таза.','Толкай платформу всей стопой, не блокируя колени.'],
  'bulgarian':['Поставь заднюю ногу на устойчивую опору.','Опускай таз вниз, передняя пятка на полу.','Встань за счёт передней ноги. Повтори на другую.'],
  'machine-thrust':['Упрись лопатками. Валик лежит на сгибе бёдер.','Подними таз до линии корпуса, сожми ягодицы.','Опускай таз плавно, не прогибай поясницу.'],
@@ -93,201 +93,101 @@ gymGuide('cat-cow','Расположи ладони под плечами, ко�
 gymGuide('foam-roll','Расположи ролик под мышцей бедра.','Медленно смести тело относительно ролика.','Прокатись обратно, обходя суставы.');
 gymGuide('neck-curl neck-ext','Начни без отягощения, шея в удобном положении.','Выполни маленькое движение без рывка.','Медленно верни голову к исходному положению.');
 gymGuide('cobra','Ляг на живот. Положи ладони рядом с грудью.','Мягко подними грудь, не отрывая таз.','Плавно опустись на пол.');
-const gymMistake = {
- chest:'Не поднимай плечи к ушам и не форсируй глубину в нижней точке.',
- back:'Не подменяй тягу рывком и не запрокидывай голову.',
- legs:'Не заваливай колени внутрь и не ускоряйся за счёт отскока.',
- glutes:'Не компенсируй движение бедра прогибом поясницы.',
- shoulders:'Не форсируй амплитуду, если теряешь контроль над плечом.',
- arms:'Избегай рывков корпусом и резких движений в суставах.',
- core:'Не тяни голову руками. Сохраняй контроль положения таза.',
- cardio:'Не ускоряйся, если из-за темпа теряешь координацию.',
- stretch:'Избегай пружинящих движений и растяжения через боль.'
-};
 CHG.gymDemo = el => {
  const sh=top(); if(sh?.type!=='tech')return;
  const rec=S.profile.custom.find(x=>x.id===sh.id);if(!rec)return;
  if(EXMAP[el.value])rec.demoId=el.value;else delete rec.demoId;
  saveProfile();render()
 };
+const quickErrors = {
+ 'smith-bench':'Таз отрывается от скамьи при жиме.',
+ 'smith-incline':'Плечи поднимаются к ушам при жиме.',
+ 'incline-db':'Гантели сталкиваются в верхней точке.',
+ 'lat-pulldown':'Корпус резко отклоняется назад, чтобы дотянуть рукоять.',
+ 'machine-row':'Грудь отрывается от опоры в конце тяги.',
+ 'cable-row':'Корпус раскачивается вслед за рукоятью.',
+ 'lateral':'Плечи поднимаются к ушам вместе с гантелями.',
+ 'triceps-push':'Локти уходят вперёд при возврате рукояти.',
+ 'db-curl':'Корпус отклоняется назад, подбрасывая гантели.',
+ 'hammer':'Запястья сгибаются при подъёме гантелей.',
+ 'cable-overhead':'Локти расходятся в стороны при сгибании рук.',
+ 'reverse-pec-deck':'Руки уходят далеко за спину, плечи заворачиваются вперёд.',
+ 'smith-squat':'Колени заваливаются внутрь при подъёме.',
+ 'db-rdl':'Спина округляется в попытке опустить гантели ниже.',
+ 'seated-leg-curl':'Таз приподнимается при сгибании ног.',
+ 'lying-leg-curl':'Таз отрывается от опоры при подъёме валика.',
+ 'smith-calf':'Подъём начинается с толчка коленями.',
+ 'seated-calf':'Пятки пружинят в нижней точке.',
+ 'dead-bug':'Поясница отрывается от пола. Сократи амплитуду.',
+ 'leg-press':'Таз подкручивается и отрывается от спинки.',
+ 'bulgarian':'Передняя пятка отрывается от пола.',
+ 'machine-thrust':'Вверху поясница прогибается вместо разгибания бёдер.',
+ 'cable-crunch':'Руки тянут канат вниз, а спина остаётся прямой.',
+
+ pullup:'Не подбрасывай себя махом ног. Начинай подъём без рывка из виса.'
+};
+// The preview is part of the local test pack, never an external embed.
+function pullupClip(){
+ return `<figure class="pullup-clip" data-pullup-clip data-key="pullup-local-clip">
+  <div class="pullup-frame" data-noswipe>
+   <video data-pullup-video src="./media/pullups.webm" preload="metadata" muted loop playsinline ${motionOn()?'autoplay':''} aria-label="Подтягивания прямым хватом"></video>
+  </div>
+  <figcaption class="pullup-meta"><span>Видео: FitnessScape · CC BY 3.0</span>
+   <button type="button" class="btn btn-sm pullup-toggle" data-act="pullupVideo" aria-label="Воспроизвести видео">Смотреть</button></figcaption>
+  <p class="fine pullup-unavailable" role="status" hidden>Видео не загрузилось. Подсказки и схема ниже.</p>
+ </figure>`;
+}
+const pullupPlayer=v=>v instanceof HTMLVideoElement && v.hasAttribute('data-pullup-video');
+function pullupControl(v){
+ const btn=v.closest('[data-pullup-clip]')?.querySelector('[data-act="pullupVideo"]');
+ if(!btn)return;
+ btn.textContent=v.paused?'Смотреть':'Пауза';
+ btn.setAttribute('aria-label',v.paused?'Воспроизвести видео':'Пауза');
+}
+A.pullupVideo=btn=>{
+ const v=btn.closest('[data-pullup-clip]')?.querySelector('[data-pullup-video]');
+ if(!v)return;
+ if(v.paused){v.muted=true;v.play().catch(()=>pullupControl(v))}
+ else{v.autoplay=false;v.pause()}
+};
+for(const name of ['play','pause','loadedmetadata'])document.addEventListener(name,e=>{
+ if(pullupPlayer(e.target))pullupControl(e.target)
+},true);
+document.addEventListener('error',e=>{
+ const v=e.target;if(!pullupPlayer(v))return;
+ if(!v.dataset.triedMp4){v.dataset.triedMp4='1';v.src='./media/pullups.mp4';v.load();return}
+ const fig=v.closest('[data-pullup-clip]');if(!fig)return;
+ fig.querySelector('.pullup-frame').hidden=true;
+ fig.querySelector('.pullup-unavailable').hidden=false;
+ fig.querySelector('[data-act="pullupVideo"]').hidden=true;
+},true);
+function quickTechnique(ex,head,chooser){
+ const m=musOf(ex.id);
+ const names=Object.keys(m).sort((a,b)=>m[b]-m[a]).slice(0,3).map(k=>MUS[k][0]);
+ const cues=ex.id==='pullup'
+  ? ['Возьмись чуть шире плеч, ладони от себя. Повисни на прямых руках.',
+     'Тяни локти вниз, подбородок выше перекладины. Плавно вернись в вис.']
+  : [gymSteps[ex.id][0], gymSteps[ex.id].slice(1).join(" ")];
+ const map = `<div class="quick-map">${anatSVG(k=>heatCls(m[k]),k=>MUS[k][0],{label:'Работающие мышцы'})}
+    <div><b>Работают</b>${names.map(n=>`<div>${esc(n)}</div>`).join('')}</div>
+   </div>`;
+ const notes = `<ol class="gym-steps">${cues.map((t,i)=>`<li><i>${i+1}</i><div>${esc(t)}</div></li>`).join('')}</ol>
+   <div class="gym-error"><b>Частая ошибка</b><p>${esc(quickErrors[ex.id])}</p></div>`;
+ return `${head}<div class="sheet-body gym-body">${chooser}
+  <section class="quick-tech" data-quick="${esc(ex.id)}">
+   ${ex.id==='pullup'?pullupClip()+notes+map:map+notes}
+  </section></div>`;
+}
 function gymSheet(sh){
  const original=exById(sh.id),custom=!Object.hasOwn(EXMAP,sh.id);
  const ex=custom?EXMAP[original.demoId]:original;
- const chooser=custom&&S.profile.custom.includes(original)?`<label class="gym-choose">Показать технику похожего упражнения<select class="field" data-ch="gymDemo"><option value="">Выбери демонстрацию</option>${Object.keys(MUSCLES).map(k=>`<optgroup label="${esc(MUSCLES[k])}">${BUILTIN.filter(b=>b.muscle===k).map(b=>`<option value="${esc(b.id)}"${b===ex?' selected':''}>${esc(b.name)}</option>`).join('')}</optgroup>`).join('')}</select></label>`:'';
+ const chooser=custom&&S.profile.custom.includes(original)?`<label class="gym-choose">Показать технику похожего упражнения<select class="field" data-ch="gymDemo"><option value="">Выбери упражнение</option>${Object.keys(MUSCLES).map(k=>`<optgroup label="${esc(MUSCLES[k])}">${BUILTIN.filter(b=>b.muscle===k).map(b=>`<option value="${esc(b.id)}"${b===ex?' selected':''}>${esc(b.name)}</option>`).join('')}</optgroup>`).join('')}</select></label>`:'';
  const head=sheetHead(esc(original.name),'Техника упражнения');
  if(!ex||!Object.hasOwn(EXMAP,ex.id))return head+`<div class="sheet-body">${chooser}<p class="fine">Для своего упражнения можно выбрать пример из каталога. Индивидуальные настройки запиши в заметку.</p></div>`;
- const m=musOf(ex.id),keys=Object.keys(m).sort((a,b)=>m[b]-m[a]),tips=TECH[ex.id]||[],info=Gym3D.scene(ex,m,0);
- const steps=info.hold?null:gymSteps[ex.id],legs=info.mode==='legs';
- const label=legs?'Колени и стопы':'Кисти и локти';
- const summary=keys.slice(0,3).map(k=>MUS[k][0]).join(' · ');
- const phases=steps||tips;
- const error=info.warning||(info.hold?'Не задерживай дыхание и не удерживай позу через боль.':gymMistake[ex.muscle]);
+ if(Object.hasOwn(quickErrors,ex.id))return quickTechnique(ex,custom?head:sheetHead(esc(ex.name),ex.id==='pullup'?'Прямой хват':'Техника упражнения'),chooser);
+ const m=musOf(ex.id),keys=Object.keys(m),tips=TECH[ex.id]||gymSteps[ex.id]||[];
  return `${head}<div class="sheet-body gym-body">${chooser}
- <div data-gym="${esc(ex.id)}" data-key="gym-${esc(ex.id)}" class="gym">
-  <div class="gym-view" data-noswipe>
-   <div class="gym-tabs"><button data-gctrl="home" aria-pressed="true">Общий вид</button><button data-gctrl="joints" aria-pressed="false">${label}</button></div>
-   <div class="gym-stage">
-    <canvas tabindex="0" role="img" aria-label="${esc(ex.name)}. Вращай модель пальцем или стрелками, пробел для паузы."></canvas>
-    <div class="gym-zoom"><button data-gctrl="in" aria-label="Приблизить">+</button><button data-gctrl="out" aria-label="Отдалить">−</button></div>
-    <button class="gym-style" data-gctrl="style" aria-label="Переключить модель и схему мышц" disabled>Загрузка…</button>
-    <div class="gym-badge">↔ Вращай пальцем</div>
-    <button class="gym-reset" data-gctrl="reset" aria-label="Вернуть исходный ракурс">⟲</button>
-   </div>
-   <div class="gym-controls">
-    <button data-gctrl="play" aria-label="Пауза"></button>
-    <input type="range" min="0" max="1000" value="0" step="1" aria-label="Положение в повторе">
-    <button data-gctrl="speed" aria-label="Скорость воспроизведения">1×</button>
-    <button data-gctrl="expand" aria-label="Развернуть" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
-   </div>
-   <div class="gym-key"><i></i><span>${esc(summary||'Положение тела')}</span></div>
-  </div>
-  <div class="gym-title"><b>${steps?'Техника по шагам':'Ориентиры'}</b><span></span></div>
-  <ol class="gym-steps">${phases.map((s,i)=>`<li><i>${i+1}</i><div>${steps?`<strong>${esc(info.cue[i])}</strong>`:''}${esc(s)}</div></li>`).join('')}</ol>
- </div>
- ${error?`<div class="gym-error"><b>Частая ошибка</b><p>${esc(error)}</p></div>`:''}
- ${steps?`<details class="gym-more"><summary>Подробности техники</summary><ol class="tech">${tips.map(t=>`<li>${esc(t)}</li>`).join('')}</ol></details>`:''}
+ <ol class="tech">${tips.map(t=>`<li>${esc(t)}</li>`).join('')}</ol>
  ${keys.length?`<details class="gym-more"><summary>Карта мышц</summary><div class="ex-map">${anatSVG(k=>heatCls(m[k]),k=>MUS[k][0],{cls:'mid',label:'Мышцы упражнения'})}${musListHTML(m)}</div></details>`:''}
- <p class="fine">3D-схема движения. Учитывай конструкцию тренажёра и свою амплитуду. При боли остановись.</p></div>`
-}
-let gymActive=null;
-function gymMount(root){
- if(gymActive?.root===root)return;
- gymActive?.destroy();gymActive=null;
- if(!root)return;
- const ex=EXMAP[root.dataset.gym],m=musOf(ex.id),sample=Gym3D.samples(ex,m);
- const {info}=sample, canvas=root.querySelector('canvas'),ctx=canvas.getContext('2d');root.dataset.hold=String(info.hold);
- if(!ctx){root.querySelector('.gym-view').hidden=true;return}
- const btn=k=>root.querySelector('[data-gctrl="'+k+'"]');
- const slider=root.querySelector('input'),badge=root.querySelector('.gym-badge'),caption=root.querySelector('.gym-title span');
- const rows=root.querySelectorAll('.gym-steps li'),label=root.querySelector('.gym-key span'),initial=label.textContent;
- const rates=[1,.5,.25],ms=info.hold?7000:ex.id==='turkish-getup'?11000:ex.muscle==='cardio'?2800:5100;
- let rate=0,t=0,detail=false,big=false,playing=motionOn();
- let az=info.camera,el=info.elev,zoom=1,raf=0,prev=0,phase=-1,dirty=true,visible=true;
- let coach=null,schematic=false;let paint,img,cam,quality=1,slow=0,drag=null,stopped=false,hintTimer=0;
- const setPlay=v=>{
-  playing=v;prev=0;
-  btn('play').setAttribute('aria-label',v?'Пауза':'Воспроизвести');
-  btn('play').innerHTML=v?'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="4" width="5" height="16" rx="1"/><rect x="14" y="4" width="5" height="16" rx="1"/></svg>':icon('play','ic-f');
-  request()
- };
- function request(){if(!stopped&&!raf&&visible&&!document.hidden)raf=requestAnimationFrame(draw)}
- function update(){dirty=true;request()}
- function view(reset){
-  if(reset){az=detail?(info.mode==='legs'?-31:0):info.camera;el=detail?13:info.elev;zoom=1}
-  btn('home').setAttribute('aria-pressed',String(!detail));btn('joints').setAttribute('aria-pressed',String(detail));
-  root.classList.toggle('gym-detail',detail);
-  label.textContent=detail?(info.mode==='legs'?'Таз, колени и голеностопы':'Плечи, локти и кисти'):initial;
-  cam=null;update()
- }
- function fit(){
-  const cw=canvas.clientWidth,ch=canvas.clientHeight;if(!cw||!ch)return;
-  const scale=Math.min(window.devicePixelRatio||1,2,Math.sqrt((big?805000:418000)/(cw*ch)))*quality;
-  const w=Math.max(1,Math.round(cw*scale)),h=Math.max(1,Math.round(ch*scale));
-  if(!img||w!==img.width||h!==img.height){
-   canvas.width=w;canvas.height=h;img=ctx.createImageData(w,h);paint=Gym3D.renderer(w,h,img.data);cam=null;update()
-  }
- }
- function overlay(f){
-  const u=img.width/canvas.clientWidth;
-  function trace(points,col,width){
-   ctx.strokeStyle=col;ctx.lineWidth=u*width;ctx.lineJoin='round';ctx.lineCap='round';ctx.beginPath();
-   points.forEach((v,i)=>{const [x,y]=cam.project(v);if(i)ctx.lineTo(x,y);else ctx.moveTo(x,y)});ctx.stroke()
-  }
-  function mark(v,c,r){
-   const [x,y]=cam.project(v);ctx.fillStyle=c;ctx.strokeStyle='#12141a';ctx.lineWidth=u*1.25;
-   ctx.beginPath();ctx.arc(x,y,u*r,0,Math.PI*2);ctx.fill();ctx.stroke()
-  }
-  if(detail){
-   for(const chain of f.links){
-    trace(chain,'#101624aa',4);trace(chain,'#89e6ff',1.9);
-    for(const p of chain)mark(p,'#89e6ff',4)
-   }
-  }else if(!info.hold&&ex.muscle!=='cardio'){
-   ctx.setLineDash([2.4*u,4*u]);trace(sample.path,'#f9faffae',1.15);ctx.setLineDash([]);
-   mark(f.target,'#ff616d',4)
-  }
- }
- function draw(now){
-  raf=0;if(stopped||!root.isConnected||!visible||document.hidden)return;
-  if(!img)fit();if(!img)return;
-  if(playing&&prev&&now-prev<31&&!dirty){request();return}
-  if(playing&&prev)t=(t+Math.min(135,now-prev)*rates[rate]/ms)%1;
-  prev=now;
-  const start=performance.now();
-  if(!cam)cam=Gym3D.cameraFor(sample,img.width,img.height,az,el,detail,zoom);
-  const f=Gym3D.scene(ex,m,t);if(coach&&!schematic)coach.draw(ctx,cam,t,img.width,img.height);
-  else{paint(f,cam);ctx.putImageData(img,0,0)}
-  overlay(f);root.dataset.frame=String(Math.round(t*1000));root.dataset.az=String(Math.round(az));root.dataset.zoom=String(zoom);
-  const next=info.hold?(t<.245?0:t<.735?1:2):t<.09?0:t<.55?1:2;
-  if(next!==phase){
-   phase=next;caption.textContent=f.cue[phase];
-   rows.forEach((row,i)=>row.classList.toggle('is-current',!!gymSteps[ex.id]&&i===phase))
-  }
-  slider.value=String(Math.round(t*1000));slider.style.setProperty('--pos',(t*100)+'%');
-  dirty=false;
-  if(playing&&performance.now()-start>37&&++slow>=4&&quality>.62){quality*=.8;slow=0;fit()}
-  if(playing)request()
- }
- function expand(){
-  big=!big;root.closest('.sheet').classList.toggle('gym-big',big);
-  btn('expand').setAttribute('aria-pressed',String(big));btn('expand').setAttribute('aria-label',big?'Свернуть':'Развернуть');
-  fit()
- }
- const ac=new AbortController(),on=(el,k,fn,opt={})=>el.addEventListener(k,fn,{...opt,signal:ac.signal});
- on(root,'click',e=>{
-  switch(e.target.closest('[data-gctrl]')?.dataset.gctrl){
-   case 'home':detail=false;view(true);break;
-   case 'joints':detail=true;view(true);break;
-   case 'reset':view(true);break;
-   case 'play':setPlay(!playing);break;
-   case 'speed':rate=(rate+1)%rates.length;btn('speed').textContent=String(rates[rate]).replace('.',',')+'×';break;
-   case 'expand':expand();break;
-   case 'in':zoomTo(zoom*1.22);break;
-   case 'out':zoomTo(zoom/1.22);break;
-   case 'style':if(coach){schematic=!schematic;btn('style').textContent=schematic?'Тренер':'Мышцы';update()}break;
-  }
- });
- on(slider,'input',()=>{t=Number(slider.value)/1000;setPlay(false);update()});
- const fingers=new Map();
- let pinch=0;
- function zoomTo(z){zoom=Math.max(.56,Math.min(3.2,z));cam=null;update()}
- function distance(){const [a,b]=fingers.values();return Math.hypot(a[0]-b[0],a[1]-b[1])}
- on(canvas,'wheel',e=>{e.preventDefault();zoomTo(zoom*Math.exp(-e.deltaY*.0017))},{passive:false});
- on(canvas,'pointerdown',e=>{
-  if(e.button!==0)return;
-  fingers.set(e.pointerId,[e.clientX,e.clientY]);
-  if(fingers.size>1){try{canvas.setPointerCapture(e.pointerId)}catch{}drag=null;pinch=distance();return}
-  drag={id:e.pointerId,x:e.clientX,y:e.clientY,a:az,b:el};
-  try{canvas.setPointerCapture(e.pointerId)}catch{}
-  badge.hidden=true
- });
- on(canvas,'pointermove',e=>{
-  if(fingers.has(e.pointerId))fingers.set(e.pointerId,[e.clientX,e.clientY]);
-  if(fingers.size>1){const next=distance();if(pinch)zoomTo(zoom*next/pinch);pinch=next;return}
-  if(!drag||drag.id!==e.pointerId)return;
-  az=drag.a-(e.clientX-drag.x)*320/canvas.clientWidth;
-  el=Math.min(83,Math.max(-24,drag.b+(e.clientY-drag.y)*.4));cam=null;update()
- });
- for(const k of ['pointerup','pointercancel','lostpointercapture'])on(canvas,k,e=>{fingers.delete(e.pointerId);if(drag?.id===e.pointerId)drag=null});
- on(canvas,'keydown',e=>{
-  if(e.key===' '){e.preventDefault();setPlay(!playing);return}
-  if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home'].includes(e.key))return;
-  e.preventDefault();az+=e.key==='ArrowLeft'?-15:e.key==='ArrowRight'?15:0;
-  el=Math.min(83,Math.max(-24,el+(e.key==='ArrowUp'?10:e.key==='ArrowDown'?-10:0)));cam=null;
-  if(e.key==='Home')view(true);else update()
- });
- on(canvas,'dblclick',()=>{zoom=zoom===1?1.32:1;cam=null;update()});
- on(document,'visibilitychange',()=>{prev=0;request()});
- on(fxMedia,'change',()=>{if(fxMedia.matches)setPlay(false)});
- const ro=typeof ResizeObserver==='function'?new ResizeObserver(fit):null;ro?.observe(canvas);
- const io=typeof IntersectionObserver==='function'?new IntersectionObserver(es=>{visible=es[0].isIntersecting;prev=0;request()}):null;io?.observe(canvas);
- on(window,'resize',fit);
- import('./vendor/coach.js').then(module=>module.open(ex.id,ac.signal)).then(asset=>{
-  if(stopped){asset.close();return}
-  coach=asset;root.dataset.clip=asset.clip;
-  btn('style').disabled=false;btn('style').textContent='Мышцы';prev=0;update()
- }).catch(err=>{if(!stopped){btn('style').textContent='Схема · 3D недоступно';root.dataset.loadError=err.message}})
- gymActive={root,destroy(){stopped=true;coach?.close();cancelAnimationFrame(raf);clearTimeout(hintTimer);ac.abort();ro?.disconnect();io?.disconnect();root.closest('.sheet')?.classList.remove('gym-big')}};
- hintTimer=setTimeout(()=>{badge.hidden=true},3800);
- setPlay(playing);fit();update()
+ </div>`;
 }
