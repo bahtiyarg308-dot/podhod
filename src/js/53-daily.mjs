@@ -83,7 +83,7 @@ export const Daily = (() => {
     return {error:'Что записать? Например «Вес 80,7», «Спал 7 ч 30 мин», «205 ккал» или «8500 шагов».'};
   }
   function validate(key,v) {
-    if (key==='food') return v && Number.isFinite(v.kcal) && v.kcal>0 && v.kcal<=50000 && macros.slice(1).every(k=>v[k]==null||Number.isFinite(v[k])&&v[k]>=0&&v[k]<=5000);
+    if (key==='food') return !!v && Number.isFinite(v.kcal) && v.kcal>0 && v.kcal<=50000 && macros.slice(1).every(k=>v[k]==null||Number.isFinite(v[k])&&v[k]>=0&&v[k]<=5000);
     const [lo,hi]=({w:[20,400],sleep:[0,24],steps:[0,200000]})[key]||[10,300];
     return Number.isFinite(v)&&v>=lo&&v<=hi&&(key!=='steps'||Number.isInteger(v));
   }
@@ -125,13 +125,14 @@ export const Daily = (() => {
     };
     const due=(type,key)=>{
       if (!+c[type]) return false;
+      if(type==='weigh'&&onDay(p,'body',d)||type==='measure'&&onDay(p,'meas',d)||r[type])return true;
       if(r['force_'+type]) return true;
       if (type==='weigh' && c.weekdays?.length) return c.weekdays.includes(dow(d));
       const last=key?(p[key]||[]).map(x=>entryDate(p,x)).filter(k=>k<d).sort().at(-1):
         Object.keys(p.days4||{}).filter(k=>k<d&&read(p,k)[type]).sort().at(-1);
       const anchor=last||c.start;
       if(!anchor) return true;
-      return diff(d,anchor)>=(last?+c[type]:0) && (last||diff(d,anchor)%c[type]===0||diff(d,anchor)>=c[type]);
+      return last?diff(d,anchor)>=+c[type]:diff(d,anchor)>=0;
     };
     add('weigh','Записать вес',onDay(p,'body',d),c.am,!simple&&!away&&due('weigh','body'));
     add('sleep','Отметить сон',r.sleep!=null,c.am);
@@ -190,6 +191,7 @@ export const Daily = (() => {
     const waist=window(28).filter(r=>r.waist>0), wc=waist.length>=2?waist.at(-1).waist-waist[0].waist:null;
     const activity=weeks.map(l=>mean(l.map(r=>r.steps))), sleep=mean(a.map(r=>r.sleep));
     const sessions=a.reduce((n,r)=>n+(r.sessions||0),0), volume=weeks.map(l=>l.reduce((n,r)=>n+(r.volume||0),0));
+    const recoveryData=recent.filter(r=>Number.isFinite(r.sleep)&&Number.isFinite(r.feel)).length;
     const ill=recent.some(r=>['sick','easy','trip','holiday','maintain'].includes(r.mode)||r.feel<=2||r.energy<=2||read(p,r.day).pain);
     const enough=counts.every(n=>n>=3), change=enough?avg[0]-avg[3]:null;
     const intake=mean(fed.map(r=>r.kcal)), rate=delta==null?null:delta/avg[1]*100;
@@ -202,17 +204,20 @@ export const Daily = (() => {
       else if(rate<-.2||wc!=null&&wc<-.5) advice='Вес или талия снижаются. Оснований дополнительно сокращать питание нет.';
       else if(!enough||fed.length<10||fed.some(r=>r.approx)||!c.kcal||Math.abs(intake-c.kcal)>c.kcal*.1) advice='Сверьте полноту дневника и цель. Для оценки плато нужны четыре недели наблюдений.';
       else if([a,b].some(l=>l.filter(r=>r.steps!=null).length<4)||activity[0]<activity[1]*.8||volume[0]<volume[1]*.8) advice='Проверьте регулярность активности и тренировок до пересмотра питания.';
+      else if(recoveryData<7||!volume[0]||!volume[1]) advice='Проверьте сон, самочувствие и журнал нагрузки. Пока мало данных о восстановлении.';
       else if(Math.abs(change)<avg[3]*.005&&wc!=null&&Math.abs(wc)<=.5) advice='Возможно плато. Проверьте порции, движение и восстановление. Цель остаётся прежней.';
       else advice='Понаблюдайте ещё неделю. Устойчивое плато не подтверждено.';
     }
-    const confidence=delta==null?'низкая':enough&&fed.length>=10&&!ill&&!jump&&!fed.some(r=>r.approx)?'выше средней':'ограниченная';
+    const confidence=delta==null?'низкая':enough&&fed.length>=10&&recoveryData>=7&&!ill&&!jump&&!fed.some(r=>r.approx)?'выше средней':'ограниченная';
     const due=range(d,7).flatMap(k=>(p.habits||[]).filter(h=>dueHabit(p,h,k)).map(h=>p.hlog?.[k]?.[h.id]!=null));
-    const next=c.review===7?shift(d,7-dow(d)):shift(d,c.review||7);
+    const lastReview=Object.keys(p.days4||{}).filter(k=>k<=d&&read(p,k).review).sort().at(-1);
+    const next=c.review===7?shift(d,7-dow(d)):shift(lastReview&&diff(d,lastReview)<c.review?lastReview:d,c.review||7);
     const lines=[
       'Вес за неделю '+num(avg[0])+' кг ('+counts[0]+'/7) · ранее '+num(avg[1])+' кг ('+counts[1]+'/7)',
       'Δ средних за 14 дней '+num(delta)+' кг · '+num(rate)+'% за неделю. За 28 дней '+num(change)+' кг. Талия за 28 дней '+num(wc)+' см.',
       'Питание '+num(mean(full(a).map(r=>r.kcal)))+' ккал · закрыто '+full(a).length+'/7. Сон '+num(sleep)+' ч. Шаги '+num(activity[0])+'.',
       'Тренировок в журнале '+sessions+' · цель '+(p.goal||'—')+'. Объём с весом '+(volume[0]||'—')+' кг. Привычки '+num(due.length?100*due.filter(Boolean).length/due.length:null)+'%.',
+      'За 14 дней закрыто '+fed.length+'/14, из них приблизительно '+fed.filter(r=>r.approx).length+'. Среднее '+num(intake)+' ккал. Шаги неделей ранее '+num(activity[1])+'.',
       advice,'Надёжность вывода '+confidence+'. '+(c.review?'Следующий обзор '+next:'Обзоры отключены')+'.'
     ];
     return {lines,avg,delta,counts,change,rate,advice,confidence,next,full:full(a).length};
@@ -241,7 +246,7 @@ export const Journal4 = (() => {
     return p;
   }
   function merge(l,r) {
-    if ((r.settings4?.at||0)>(l.settings4?.at||0)) l.settings4=r.settings4;
+    if (r.settings4&&(!l.settings4||(r.settings4.at||0)>(l.settings4.at||0))) l.settings4=r.settings4;
     const newer=(a,b)=>{for(const [id,x] of Object.entries(b||{})) if(!a[id]||a[id].at<x.at) a[id]=x;};
     if(r.products4) newer(l.products4??={},r.products4);
     for(const [d,b] of Object.entries(r.days4||{})) {
@@ -260,7 +265,9 @@ export const Journal4 = (() => {
     for (const key of ['body','meas']) {
       const map=new Map();
       for(const x of [...(l[key]||[]),...(r[key]||[])]) {
-        const d=Daily.entryDate(l,x), old=map.get(d);
+        const day=Daily.entryDate(l,x);
+        // Keep distinct legacy entries (including repeated measurements) even on the same day.
+        const d=x.id===key+day?day:day+'/'+x.id, old=map.get(d);
         if(!old) {map.set(d,x);continue;}
         for(const k of Object.keys(x)) {
           if(['d','id','date4','changed4'].includes(k)) continue;

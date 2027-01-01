@@ -1,7 +1,10 @@
 /* ================= 2.9: sign-in is required, e-mail must be confirmed ================= */
 const NEWS_FLAGS = ['v2seen', 'v22seen', 'v23seen', 'v24seen', 'v25seen', 'v26seen', 'v27seen', 'v271seen', 'v28seen'];
 const verOk = a => !!a && !a.bad && a.ver !== 0;
-const gateOk = () => Object.values(accs()).some(verOk);
+const gateOk = () => {
+  const owner=S.meta?.owners4?.[S.pid];
+  return owner ? verOk(accOf()) && accOf().uid===owner : Object.values(accs()).some(verOk);
+};
 const gateSheet = () => S.sheets.find(s => s.gate);
 const gateDone = () => { S.sheets = S.sheets.filter(s => !s.gate); };
 const unverAcc = () => Object.values(accs()).find(a => a.ver === 0 && !a.bad);
@@ -34,6 +37,7 @@ async function verifyBoot() {
 }
 async function finishSignIn(celebrate) {
   const m = ensureMeta(), a = Object.values(accs()).find(verOk), fresh = !curProf().name;
+  if(verOk(accOf())) (m.owners4??={})[S.pid]=accOf().uid;
   if (fresh) { NEWS_FLAGS.forEach(k => { m[k] = true; }); if (!m.mode) m.mode = 'solo'; if (m.chatSeen == null) m.chatSeen = Date.now(); }
   saveMeta(); buzz([10, 40, 10]); sfx(celebrate ? 'goal' : 'quest'); gateDone();
   if (celebrate) { S.sheets.push({ type:'verified', key:uid() }); setTimeout(() => confetti(innerWidth / 2, innerHeight * .32, 120), 450); }
@@ -48,7 +52,10 @@ async function finishSignIn(celebrate) {
 async function afterSignIn(res, prov, sh, isNew) {
   const m = ensureMeta(), u = res.localId;
   m.accs = m.accs || {};
-  const other = Object.entries(m.accs).find(([pid, a]) => a.uid === u && pid !== S.pid);
+  const other = Object.entries(m.accs).find(([pid, a]) => a.uid === u && pid !== S.pid)
+    || Object.entries(m.owners4||{}).find(([pid,id])=>id===u&&pid!==S.pid);
+  const owner=m.owners4?.[S.pid]||accOf()?.uid;
+  if(!other && owner && owner!==u) throw {code:'wrongOwner'};
   if (other) switchProfile(other[0]);
   const pid = other ? other[0] : S.pid, old = m.accs[pid];
   if (old && old.uid !== u) { delete CL.st[old.uid]; KV.del('cs:' + old.uid); }

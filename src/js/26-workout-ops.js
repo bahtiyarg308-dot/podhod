@@ -8,6 +8,8 @@ function newEx(id, w, it) {
   return { k:uid(), ex:id, sets, target: it && it.reps != null && it.reps !== '' ? it.reps : null };
 }
 function startWorkout(tpl, fromW) {
+  const record=Daily.read(S.profile,Daily.clock(S.profile).day);
+  if(record.pain||record.mode==='sick'){toast(Daily.recovery(record));return;}
   if (S.active) { toast('Сначала завершите текущую тренировку'); go('today'); return; }
   const origin = launchOrigin(tpl,fromW);
   const w = { id:uid(), title: tpl ? tpl.name : fromW ? (fromW.title || '') : '', tpl: tpl ? tpl.id : fromW ? (fromW.tpl || null) : null, start:Date.now(), exercises:[] };
@@ -56,7 +58,9 @@ async function doBackup(viaShare) {
 function mergeInto(pid, src) {
   const d = S.store[pid] || (S.store[pid] = {});
   const prof = normP(d.profile), inc = normP(src.profile);
-  ['templates', 'custom', 'body', 'meas'].forEach(k => { const have = new Set(prof[k].map(o => o.id)); inc[k].forEach(o => { if (o && o.id && !have.has(o.id)) prof[k].push(o); }); });
+  habMerge(prof,inc); Journal4.merge(prof,inc);
+  prof.plan={...inc.plan,...prof.plan};
+  ['templates', 'custom'].forEach(k => { const have = new Set(prof[k].map(o => o.id)); inc[k].forEach(o => { if (o && o.id && !have.has(o.id)) prof[k].push(o); }); });
   if (!d.profile && src.profile) ['rest', 'sound', 'bar', 'goal'].forEach(k => { if (src.profile[k] != null) prof[k] = src.profile[k]; });
   { const have = new Set(prof.supps.map(o => o.id)); inc.supps.forEach(o => { if (!have.has(o.id)) prof.supps.push(o); }); }
   Object.entries(inc.slog).forEach(([k, l]) => { if (Array.isArray(l)) prof.slog[k] = [...new Set([...(prof.slog[k] || []), ...l])]; });

@@ -136,15 +136,15 @@ const A = {
   profDel: () => {
     const sh = top(); if (!sh.confirm) { sh.confirm = true; render(); return; }
     const pid = S.pid; if (pid === 'main') return;
-    const p = curProf(); dirty = false; KV.del('p:' + pid); delete S.store[pid];
+    const p = curProf(); dirty = false; delete S.meta.owners4?.[pid]; delete S.meta.accs?.[pid]; KV.del('p:' + pid); delete S.store[pid];
     const c = syncCfg(); if (c && p.sid) fetch(`${GH}/gists/${c.gist}`, { method:'PATCH', headers:ghHeaders(c.token, true), body:JSON.stringify({ files:{ [`m-${p.sid}.json`]: null } }) }).catch(() => {});
     S.meta.profiles = S.meta.profiles.filter(x => x.id !== pid); saveMeta();
     S.sheets = []; S.pid = 'main'; S.meta.cur = 'main'; saveMeta(); loadProfileData(); applyAccent(); render(); toast(`Профиль «${pname(p)}» удалён`);
   },
   wlColor: el => { top().color = el.dataset.c; applyAccent(el.dataset.c); render(); },
   welcomeSave: () => {
-    const sh = top(), name = (sh.name || '').trim(), keepAcc = S.meta && S.meta.accs, keepDev = S.meta && S.meta.dev;
-    S.meta = { profiles:[{ id:'main', name, color:sh.color || 'lime', char:sh.char || 'cat' }], cur:'main', theme:'auto', mode:sh.mode === 'pair' ? 'pair' : 'solo', v2seen:true, v22seen:true, v23seen:true, v24seen:true, v25seen:true, v26seen:true, v27seen:true, v271seen:true, v28seen:true, chatSeen:Date.now() }; if (keepAcc) { S.meta.accs = keepAcc; S.meta.dev = keepDev; saveMeta(); cloudSoon(300); } saveMeta(); applyAccent();
+    const sh = top(), name = (sh.name || '').trim(), keepAcc = S.meta && S.meta.accs, keepOwners=S.meta?.owners4, keepDev = S.meta && S.meta.dev;
+    S.meta = { owners4:keepOwners, profiles:[{ id:'main', name, color:sh.color || 'lime', char:sh.char || 'cat' }], cur:'main', theme:'auto', mode:sh.mode === 'pair' ? 'pair' : 'solo', v2seen:true, v22seen:true, v23seen:true, v24seen:true, v25seen:true, v26seen:true, v27seen:true, v271seen:true, v28seen:true, chatSeen:Date.now() }; if (keepAcc) { S.meta.accs = keepAcc; S.meta.dev = keepDev; saveMeta(); cloudSoon(300); } saveMeta(); applyAccent();
     S.sheets = []; S.bubble = null; render(); buzz([10, 40, 10]); toast(name ? `Привет, ${name}! Поехали` : 'Поехали!');
   },
   startEmpty: () => startWorkout(null),
@@ -276,14 +276,14 @@ const A = {
   persist: async () => { await requestPersist(); toast(S.persisted ? 'Готово: браузер не будет очищать данные' : 'Браузер не разрешил. Установите приложение на главный экран — после этого попробуйте ещё раз.'); render(); },
   applyUpdate: () => { flush(); const w = S.updateReady; if (w) w.postMessage('skip'); else location.reload(); },
   exportCsv: () => {
-    const c = v => { const s = String(v ?? ''); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    const c = v => { const raw=String(v??''); const s=/^\s*[=+@-]/.test(raw)?"'"+raw:raw; return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
     const dn = v => v == null ? '' : String(v).replace('.', ',');
     const rows = [['Дата', 'Время', 'Тренировка', 'Упражнение', 'Группа', 'Подход', 'Разминка', 'Вес, кг', 'Повторы', 'Время, сек', 'Дистанция, км']];
     [...S.workouts].reverse().forEach(w => w.exercises.forEach(x => { const ex = exById(x.ex); x.sets.forEach((s, i) => rows.push([dayKey(w.start), hm(w.start), w.title || 'Тренировка', ex.name, MUSCLES[ex.muscle] || '', i + 1, s.warm ? 'да' : '', dn(s.w), dn(s.r), dn(s.t), dn(s.d)])); }));
     saveFile(`podhod-${pname(curProf())}-${dayKey(Date.now())}.csv`, '﻿' + rows.map(r => r.map(c).join(';')).join('\n'), 'text/csv', !!navigator.canShare);
   },
   bodyAdd: () => {
-    const v = parseNum($('#b-w').value), dv = $('#b-date').value;
+    const raw=$('#b-w').value.trim(), v=/^\d+(?:[.,]\d+)?$/.test(raw)?Number(raw.replace(',','.')):NaN, dv=$('#b-date').value;
     if (!(v >= 20 && v <= 400)) { toast('Введите вес в килограммах, например 58,5'); $('#b-w').focus(); return; }
     const d = dv ? new Date(dv + 'T08:00').getTime() : Date.now(); if (!Number.isFinite(d)) { toast('Проверьте дату'); return; }
     const k = dayKey(d); if(k>Daily.clock(S.profile).day) return toast('Проверьте дату');
@@ -297,7 +297,7 @@ const A = {
     const dv = ($('#m-date') || {}).value, d = dv ? new Date(dv + 'T08:00').getTime() : Date.now();
     if (!Number.isFinite(d)) { toast('Проверьте дату'); return; }
     const e = { id:uid(), d }; let n = 0, bad = '';
-    MEAS.forEach(([k, l]) => { const el = $('#m-' + k), v = el ? parseNum(el.value) : null; if (v == null) return; if (v < 10 || v > 300) { bad = bad || l; return; } e[k] = Math.round(v * 10) / 10; n++; });
+    MEAS.forEach(([k, l]) => { const el = $('#m-' + k), v = el?.value.trim()?Number(el.value.trim().replace(',','.')):null; if (v == null) return; if (!Daily.validate(k,v)) { bad = bad || l; return; } e[k] = Math.round(v * 10) / 10; n++; });
     if (bad) { toast(`Проверьте поле «${bad}»: нужны сантиметры, например 72,5`); return; }
     if (!n) { toast('Заполните хотя бы один замер'); const f = $('#m-waist'); if (f) f.focus(); return; }
     const k=dayKey(d); if(k>Daily.clock(S.profile).day) return toast('Проверьте дату');
@@ -312,8 +312,10 @@ const A = {
   phDel: async el => {
     const sh = top(); if (!sh.confirm) { sh.confirm = true; render(); return; }
     const id = el.dataset.id, P = S.photos; if (!P) return;
+    const date=dayKey(P.list.find(p=>p.id===id)?.d);
     P.list = P.list.filter(p => p.id !== id); P.cmp = P.cmp.map(x => x === id ? null : x);
     await KV.set('ph:' + P.pid, P.list); KV.del('pb:' + id);
+    if(S.pid===P.pid&&Daily.validDate(date)&&!P.list.some(p=>dayKey(p.d)===date)){Daily.stamp(S.profile,date,'photo',false);saveProfile();}
     const u = PHURL.get(id); if (u) { URL.revokeObjectURL(u); PHURL.delete(id); }
     S.sheets = []; toast('Фото удалено'); render();
   },

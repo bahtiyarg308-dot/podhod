@@ -24,7 +24,7 @@ const AUTH_ERR = { EMAIL_EXISTS:'Такая почта уже зарегистр
   INVALID_LOGIN_CREDENTIALS:'Неверная почта или пароль', INVALID_EMAIL:'Проверьте адрес почты', MISSING_EMAIL:'Введите почту', MISSING_PASSWORD:'Введите пароль',
   WEAK_PASSWORD:'Слишком короткий пароль — нужно хотя бы 6 символов', TOO_MANY_ATTEMPTS_TRY_LATER:'Слишком много попыток. Подождите пару минут', USER_DISABLED:'Аккаунт отключён',
   CREDENTIAL_TOO_OLD_LOGIN_AGAIN:'Для этого действия войдите в аккаунт заново', OPERATION_NOT_ALLOWED:'Этот способ входа выключен', net:'Нет связи с интернетом. Попробуйте ещё раз',
-  relogin:'Вход устарел — войдите в аккаунт заново', denied:'Для партнёров в Firebase опубликованы не все правила доступа. Свои данные сохраняются как обычно', badcode:'Код не найден или устарел. Попросите новый', own:'Это ваш собственный код',
+  wrongOwner:'На устройстве сохранён другой профиль. Войдите в прежний аккаунт или используйте отдельный профиль браузера.', relogin:'Вход устарел — войдите в аккаунт заново', denied:'Для партнёров в Firebase опубликованы не все правила доступа. Свои данные сохраняются как обычно', badcode:'Код не найден или устарел. Попросите новый', own:'Это ваш собственный код',
   nomatch:'Пароли не совпадают', short:'Пароль — хотя бы 6 символов', cancel:'Вход отменён', google:'Google не вернул вход. Попробуйте ещё раз или войдите по почте', unver:'Почта ещё не подтверждена. Откройте ссылку из письма и нажмите «Я подтвердил»', INVALID_OOB_CODE:'Ссылка уже использована или устарела. Запросите новое письмо', EXPIRED_OOB_CODE:'Ссылка устарела. Запросите новое письмо' };
 const authErr = e => AUTH_ERR[(e && e.code) || ''] || 'Не получилось' + (e && e.code ? ` (${e.code})` : '');
 async function idt(method, body, ru) {
@@ -123,6 +123,7 @@ async function cloudSyncAcc(pid, acc, o) {
   const u = acc.uid, st = await cloudSt(u), p = profiles().find(x => x.id === pid); if (!p) return;
   if (pid === S.pid) { flush(); syncCur(); }
   // Read into a detached snapshot. Never replace edits made during an awaited request.
+  if(S.meta.owners4?.[pid] && S.meta.owners4[pid]!==acc.uid)throw {code:'wrongOwner'};
   const signature=localSig(p);
   const stale=()=>signature!==localSig(p)||accOf(pid)!==acc;
   const d = clone(S.store[pid] || { profile:{}, workouts:[], active:null });
@@ -340,6 +341,7 @@ async function googleFinish() {
 }
 function signOut(pid = S.pid) {
   const a = accOf(pid); if (!a) return;
+  if(verOk(a)) (S.meta.owners4??={})[pid]=a.uid;
   delete S.meta.accs[pid]; saveMeta(); delete CL.st[a.uid]; KV.del('cs:' + a.uid);
   if (!cloudOn()) { Object.keys(cmembers()).forEach(sid => { delete S.remote[sid]; }); S.cremote = {}; Object.keys(CL.parts).forEach(u => KV.del('cp:' + u)); CL.parts = {}; KV.set('remote', S.remote); S.rd = {}; rebuildCustom(); }
   CL.status = '';
@@ -356,7 +358,7 @@ async function deleteAccount(sh) {
   for (const f of ['reader', 'owner']) for (const l of await fsQuery(a, 'links', f, u)) { try { await fsCommit(a, [{ delete:l._n }]); } catch (e) { /* already gone */ } }
   for (const c of st.inv || []) { try { await fsCommit(a, [{ delete:fsName('invites/' + c) }]); } catch (e) { /* expired or gone */ } }
   await idt('delete', { idToken:await accToken(a) });
-  signOut(); S.sheets = []; toast('Аккаунт и данные в облаке удалены. На телефоне всё осталось');
+  signOut(); delete S.meta.owners4?.[S.pid]; saveMeta(); S.sheets = []; toast('Аккаунт и данные в облаке удалены. На телефоне всё осталось');
 }
 
 /* ---------- partner invites ---------- */

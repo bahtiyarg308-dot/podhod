@@ -282,6 +282,7 @@ async function boot() {
   // independent reads go to the database together (they used to be awaited one after another)
   const [meta, remote, chatMine, chatAll, errlog] = await Promise.all([KV.get('meta'), KV.get('remote'), KV.get('chat-mine'), KV.get('chat-all'), KV.get('errlog')]);
   S.meta = meta; if (S.meta && S.meta.chatSeen == null) S.meta.chatSeen = Date.now();
+  if(S.meta) for(const [pid,a] of Object.entries(accs())) if(verOk(a)) (S.meta.owners4??={})[pid]??=a.uid;
   S.remote = remote || {}; Object.values(S.remote).forEach(validMember); rebuildCustom();
   S.cremote = Object.fromEntries(Object.entries(S.remote).filter(([, m]) => m && m.cloud));
   S.chatMine = chatMine || {}; S.chatAll = chatAll || [];

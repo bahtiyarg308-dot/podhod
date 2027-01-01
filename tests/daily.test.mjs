@@ -94,7 +94,12 @@ test('two weeks, four weeks, fatigue, possible plateau, no automatic changes',()
   assert.equal(N.report(p,day).delta,-2);assert.match(N.report(p,day).advice,/Быстрое/);
   for(const x of p.body)x.w=78;
   N.measure(p,day,'waist',80);N.measure(p,N.shift(day,-15),'waist',80);
-  assert.match(N.report(p,day).advice,/плато/);
+  assert.doesNotMatch(N.report(p,day).advice,/Возможно плато/);
+  const ws=N.range(day,14).map(d=>{
+    N.stamp(p,d,'feel',4);N.stamp(p,d,'sleep',8);
+    return {start:N.noon(p,d),exercises:[{sets:[{w:30,r:10}]}]};
+  });
+  assert.match(N.report(p,day,ws).advice,/Возможно плато/);
   N.stamp(p,day,'energy',1);
   assert.match(N.report(p,day).advice,/восстановление/);assert.equal(p.settings4.kcal,2100);
 });

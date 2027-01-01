@@ -140,9 +140,8 @@ function questsHTML() {
     <div class="panel quests">${rows}<div class="q-foot"><span>${d === q.length ? 'Идеальная неделя' : 'Все три задания'}</span><b>${d === q.length ? '+' + QBONUS + ' XP получено' : '+' + QBONUS + ' XP бонус'}</b></div></div></section>`;
 }
 function viewToday() {
-  const now = Date.now(), d = new Date(now), p = curProf();
+  const now = Date.now(), d = new Date(now);
   const eb = `${LOGO}${WD_FULL[d.getDay()]}, ${dayMonth(now)}`;
-  const title = p.name ? `Привет, ${esc(p.name)}` : 'Привет';
   if (!ready()) return headHTML('Подход', eb) + loadingHTML();
   if (S.active) return editorHTML(S.active, 'active');
   const ws = weekStart(now), trained = new Set(S.workouts.map(w => dayKey(w.start)));
@@ -243,14 +242,14 @@ function xcardHTML(w, x, xi, prs) {
       ${inputs}
       <button class="set-check" data-act="setDone" data-x="${xi}" data-i="${si}" aria-pressed="${!!s.done}" aria-label="${s.done ? 'Снять отметку' : 'Подход выполнен'}">${pr ? icon('star', 'ic-f') : icon('check')}${s.done && s.rir != null ? `<span class="rv">${s.rir >= 3 ? '3+' : s.rir}</span>` : ''}</button>
       <button class="set-del" data-act="setDel" data-x="${xi}" data-i="${si}" aria-label="Удалить подход">${icon('x')}</button>
-    </div>${swClose()}${S.rirAsk === x.k + ':' + si && s.done ? `<div class="rir-ask" data-key="ra-${x.k}-${si}"><span>Запас · RIR / RPE</span>${[0, 1, 2, 3].map(v => `<button class="chip" data-act="setRir" data-x="${xi}" data-i="${si}" data-v="${v}" aria-pressed="${s.rir === v}">${v === 3 ? '3+ / ≤7' : v+' / '+(10-v)}</button>`).join('')}<button class="icon-btn" data-act="rirSkip" aria-label="Не отмечать">${icon('x')}</button></div>` : ''}`;
+    </div>${swClose()}${S.rirAsk === x.k + ':' + si && s.done ? `<div class="rir-ask" data-key="ra-${x.k}-${si}"><span>Запас · RIR / RPE</span>${[0, 1, 2, 3].map(v => `<button class="chip" data-act="setRir" data-x="${xi}" data-i="${si}" data-v="${v}" aria-pressed="${s.rir === v}">${v === 3 ? '3+/≤7' : v+'/'+(10-v)}</button>`).join('')}<button class="icon-btn" data-act="rirSkip" aria-label="Не отмечать">${icon('x')}</button></div>` : ''}`;
   }).join('');
   const sub = `${MUSCLES[ex.muscle] || ''} · ${EQUIP[ex.equip] || ''} · ${last ? 'прошлый раз ' + dShort(last.start) : 'впервые'}`;
   const plates = ex.equip === 'barbell' ? `<div class="plates" id="pl-${x.k}">${platesHTML(topWeight(w, x, ex.kind), S.profile.bar)}</div>` : '';
   const ss = ssOf(w, xi);
   return `<article class="xcard${ss ? ' ss' + (ss.first ? ' ss-first' : '') + (ss.last ? ' ss-last' : '') : ''}" data-key="x-${x.k}">
     <div class="x-head"><div>${ss ? `<span class="ss-tag">${icon('link')} Суперсет ${ss.letter}</span>` : ''}<h3 class="x-name">${gymButton(x.ex,ex.name)}</h3><p class="x-sub">${esc(sub)}</p></div><button class="icon-btn" data-act="exMenu" data-x="${xi}" aria-label="Действия с упражнением">${icon('more', 'ic-f')}</button></div>
-    ${panItem(x) ? panHint(x, last) : hintHTML(x, xi, ex, last)}
+    ${Daily.protectedDay(Daily.read(S.profile,Daily.clock(S.profile).day))?'':panItem(x) ? panHint(x, last) : hintHTML(x, xi, ex, last)}
     ${x.note != null ? `<div class="x-note"><textarea class="field" id="xn-${x.k}" data-in="exNote" data-x="${xi}" placeholder="Заметка: техника, ощущения, настройки тренажёра" aria-label="Заметка к упражнению">${esc(x.note)}</textarea></div>` : ''}
     <div class="sets"><div class="set-row set-hd" aria-hidden="true"><span>#</span><span>Прошлый</span><span>${K.f[0][1]}</span><span>${K.f[1][1]}</span><span></span><span></span></div>${rows}</div>
     <div class="x-foot"><span class="x-btns"><button class="btn btn-sm btn-soft" data-act="setAdd" data-x="${xi}">${icon('plus')} Подход</button>${ex.kind === 'wr' && !x.sets.some(q => q.warm) ? `<button class="btn btn-sm" data-act="warmup" data-x="${xi}">${icon('flame')} Разминка</button>` : ''}<button class="btn btn-sm btn-ghost x-rest" data-act="exMenu" data-x="${xi}" aria-label="Отдых после подхода: ${fmtClock(restFor(x))}. Изменить">${icon('clock')} ${fmtClock(restFor(x))}</button></span><span class="x-sum" id="xs-${x.k}">${xSummary(x, ex.kind)}</span></div>

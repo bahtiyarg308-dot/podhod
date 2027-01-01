@@ -9,7 +9,7 @@ console.log('✓ index.html, app.js and sw.js are built from src/');
 fs.rmSync(SITE, { recursive: true, force: true }); fs.mkdirSync(SITE, { recursive: true });
 for (const f of ['index.html', 'app.js', 'sw.js', 'manifest.webmanifest']) fs.copyFileSync(path.join(ROOT, f), path.join(SITE, f));
 for (const d of ['icons', 'fonts', 'worker', 'media', 'vendor']) fs.cpSync(path.join(ROOT, d), path.join(SITE, d), { recursive: true });
-const gate = 'const gateOk = () => Object.values(accs()).some(verOk);';
+const gate = html.match(/const gateOk = \(\) => \{[\s\S]*?\n\};/)?.[0];
 let html = fs.readFileSync(path.join(SITE, 'app.js'), 'utf8'); if (!html.includes(gate)) { console.error('gate line not found'); process.exit(1); }
 const hook = '\nboot();'; if (!html.includes(hook)) { console.error('boot line not found'); process.exit(1); }
 // test-only window into the app's internals (exists only in tests/.tmp/site, never in the shipped app.js)

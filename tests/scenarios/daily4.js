@@ -7,7 +7,7 @@ const http=require('../lib/server');
   const server=http.start(8842,process.env.SITE);
   const errors=[];
   try {
-    const page=await browser.newPage({viewport:{width:390,height:860},serviceWorkers:'block',timezoneId:'Europe/Moscow',colorScheme:'dark'});
+    const page=await browser.newPage({viewport:{width:390,height:860},locale:'ru-RU',serviceWorkers:'block',timezoneId:'Europe/Moscow',colorScheme:'dark'});
     page.on('pageerror',e=>errors.push(e.message));
     await page.route('https://**',r=>r.abort());
     await page.goto('http://127.0.0.1:8842/');
@@ -41,6 +41,18 @@ const http=require('../lib/server');
     await page.selectOption('#d4-mode','sick');await action('modeSave4');
     assert.equal(await page.locator('[data-act=task4][data-v=train]').count(),0);
     await action('open4','mode');await page.selectOption('#d4-mode','normal');await action('modeSave4');
+    await page.evaluate(()=>{
+      const {S,saveProfile,render,dayKey}=window.__T;
+      const p=S.profile, now=Date.now();
+      p.settings4={...p.settings4,aim:'Пример · поддержание веса',start:dayKey(now-17*86400000),protein:130,fat:80,carbs:250,kcal:2300};
+      p.templates=[{id:'sample',name:'Верх А',items:[]}];p.plan={[new Date().getDay()]:'sample'};
+      for(let i=1;i<=17;i++)p.body.push({id:'s'+i,d:now-i*86400000,w:75.5+i*.025+Math.sin(i)*.16});
+      const today=p.days4[dayKey(now)];
+      today.closed=false;
+      today.food={a:{at:1,id:'a',source:'Рецепт',meal:'Завтрак',grams:310,name:'Каша с ягодами',kcal:454,protein:24,fat:14,carbs:58},b:{id:'b',at:2,meal:'Обед',name:'Рис с курицей',source:'Вручную',grams:420,kcal:656,protein:50,fat:20,carbs:69}};
+      saveProfile();render();
+    });
+    await page.locator('.toast').waitFor({state:'hidden',timeout:6500});
     fs.mkdirSync('tests/.tmp/preview',{recursive:true});
     for(const width of [320,360,390,412,430,768,1280]){
       await page.setViewportSize({width,height:860});
@@ -55,7 +67,22 @@ const http=require('../lib/server');
     }
     await action('open4','settings');await page.fill('#d4-kcal','2100');
     page.once('dialog',d=>d.dismiss());await action('configSave4');
-    assert.equal(await page.evaluate(()=>window.__T.S.profile.settings4.kcal),undefined);
+    assert.equal(await page.evaluate(()=>window.__T.S.profile.settings4.kcal),2300);
+    page.once('dialog',d=>d.accept());await action('configSave4');
+    assert.equal(await page.evaluate(()=>window.__T.S.profile.settings4.kcal),2100);
+    await action('open4','quick');await action('shortcut4','measure');
+    await page.fill('#d4-chest','93');await action('measureStep','1');await page.fill('#d4-waist','82');
+    await action('measureDone4');
+    assert.equal(await page.evaluate(()=>window.__T.S.profile.meas[0].waist),82);
+    assert.ok(!JSON.stringify(await page.evaluate(()=>window.__T.payload('main'))).includes('days4'));
+    await action('nav','nutrition');await action('open4','food');
+    await page.fill('#d4-name','Творог');await page.fill('#d4-kcal','125');
+    await action('storeOnly4');await action('recipe4');
+    await page.fill('#d4-name','Блюдо');await page.fill('#d4-yield','180');
+    await page.fill('input[id^=d4-ing]','200');await action('recipeSave4');
+    assert.ok(await page.evaluate(()=>Object.values(window.__T.S.profile.products4).some(x=>x.recipe&&x.kcal===250)));
+    await action('nav','today');await action('task4','sleep');await page.fill('#d4-sleep','7,5');await action('checkSave4');
+    assert.equal(await page.evaluate(()=>Object.values(window.__T.S.profile.days4)[0].sleep),7.5);
     assert.deepEqual(errors,[]);
   } catch(e) {
     const page=browser.contexts()[0]?.pages()[0];
