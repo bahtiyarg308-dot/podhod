@@ -153,6 +153,8 @@ function viewPath() {
     ${st.due.length ? `<section class="sec" data-key="hab-due"><div class="sec-head"><h2 class="h2">По плану</h2><span class="h2">${st.done}/${st.due.length}</span></div><div class="panel sup-list hab-list">${st.due.map(h => habRow(p, h, day, st.taken[h.id] != null, true)).join('')}</div></section>` : ''}
     ${live.length || paused.length ? `<section class="sec" data-key="hab-rest"><div class="sec-head"><h2 class="h2">Остальные</h2></div><div class="panel sup-list">${live.map(h => off(h, 'moon')).join('')}${paused.map(h => off(h, 'snow')).join('')}</div></section>` : ''}
     <div class="row sup-actions"><button class="btn btn-add" data-act="habNew">${icon('plus')} Добавить</button></div>
+    <h3>Устойчивость · 7 / 30 / 90 дней</h3>${hs.map(DayUI.habits).join('')}
+    ${hs.filter(h=>!h.off).length>=3?'<p class="fine">Сначала закрепите текущие привычки. Новую можно добавить позже.</p>':''}
     <p class="fine">Привычки видите только вы — партнёру уходит лишь общий опыт. Сделанная привычка даёт 5, 10 или 15 XP (не больше ${HAB_CAP} в день), полный день — ещё +${HAB_FULL}.</p>`;
 }
 
@@ -172,6 +174,9 @@ function viewMore() {
   const row = (act, v, ic, t, sub, badge) => `<button class="more-row" data-act="${act}"${v ? ` data-v="${v}"` : ''}>${icon(ic)}<span><b>${t}</b><small>${sub}</small></span>${badge ? `<i class="cnt" aria-label="${badge} непрочитанных">${badge > 9 ? '9+' : badge}</i>` : ''}${icon('chevron')}</button>`;
   return `${head}<section class="sec"><div class="more-list">
     ${pairOn() ? row('nav', 'chat', 'chat', 'Чат', 'Переписка с партнёром', n) : ''}
+    ${row('nav','nutrition','plus','Питание','Продукты, блюда и дневник')}
+    ${row('nav','insights','today','Динамика','Вес, самочувствие, обзор недели')}
+    ${row('open4','settings','settings','Мой план','Расписание, цели и уведомления')}
     ${row('nav', 'coach', 'spark', 'ИИ-тренер', aiOn() ? 'Вопросы, программа, разбор недели' : 'Подключить умного помощника')}
     ${row('nav', 'body', 'body', 'Тело', 'Вес, замеры и фото')}
     ${row('nav', 'supp', 'pill', 'Добавки', 'Свой план приёма')}
@@ -182,7 +187,7 @@ function viewMore() {
 const trainSeg = () => `<div class="seg train-seg" role="group" aria-label="Раздел">${[['log', 'Журнал'], ['progress', 'Прогресс']].map(([v, l]) => `<button data-act="nav" data-v="${v}" aria-pressed="${S.view === v}">${l}</button>`).join('')}</div>`;
 
 /* ---------- sheet, actions ---------- */
-function habDraft(h) { return { name:h ? h.name : '', ic:h ? (h.ic || 'check') : 'check', cat:h ? h.cat : 'd', d:h ? (h.d || 0) : 1, days:h && Array.isArray(h.days) ? [...h.days] : [], auto:h ? (h.auto || '') : '', off:!!(h && h.off) }; }
+function habDraft(h) { return { ...h, name:h ? h.name : '', ic:h ? (h.ic || 'check') : 'check', cat:h ? h.cat : 'd', d:h ? (h.d || 0) : 1, days:h && Array.isArray(h.days) ? [...h.days] : [], auto:h ? (h.auto || '') : '', off:!!(h && h.off) }; }
 SHEETS.hab = sh => {
   const d = sh.d;
   return `${sheetHead(sh.isNew ? 'Новая привычка' : 'Привычка')}<div class="sheet-body">
@@ -193,6 +198,7 @@ SHEETS.hab = sh => {
     <div class="lbl" style="margin-top:12px">Дни недели<div class="chips wrap" role="group" aria-label="Дни недели"><button class="chip" data-act="habAllDays" aria-pressed="${!d.days.length}">Каждый день</button>${WD_ORDER.map(n => `<button class="chip" data-act="habDayT" data-v="${n}" aria-pressed="${d.days.includes(n)}">${WD[n]}</button>`).join('')}</div></div>
     <div class="lbl" style="margin-top:12px">Как отмечать<div class="chips wrap" role="group" aria-label="Как отмечать">${HAB_AUTO.map(([k, l]) => `<button class="chip" data-act="habSet" data-f="auto" data-v="${k}" aria-pressed="${d.auto === k}">${l}</button>`).join('')}</div></div>
     ${d.auto ? `<p class="fine" style="margin-top:6px">${d.auto === 'workout' ? 'Отметится сама, когда запишете тренировку.' : 'Отметится сама, когда отметите все добавки за день.'} Опыт даёт сама тренировка или план добавок.</p>` : ''}
+    ${DayUI.habitFields(d)}
     ${sh.isNew ? '' : `<div class="srow"><div class="srow-t"><b>Пауза</b><span>Не показывать в плане, пока не включите снова</span></div><button class="switch" role="switch" aria-checked="${!!d.off}" aria-label="Пауза" data-act="habOffT"></button></div>`}
   </div><footer class="sheet-foot">${sh.isNew ? '' : `<button class="btn ${sh.confirm ? 'btn-danger' : 'btn-danger-soft'}" data-act="habDel">${sh.confirm ? 'Точно удалить' : 'Удалить'}</button>`}<button class="btn btn-primary" data-act="habSave">${sh.isNew ? 'Добавить' : 'Сохранить'}</button></footer>`;
 };
@@ -216,6 +222,7 @@ Object.assign(A, {
     if (!name) { toast('Введите название'); const n = $('#hab-name'); if (n) n.focus(); return; }
     const list = S.profile.habits, i = list.findIndex(x => x.id === sh.id), old = i >= 0 ? list[i] : null;
     const h = { id:sh.id, name:name.slice(0, 40), ic:HAB_ICONS.includes(d.ic) ? d.ic : 'check', cat:habCat(d.cat)[0], d:Math.max(0, Math.min(2, +d.d || 0)), days:[...d.days].sort(), auto:d.auto === 'workout' || d.auto === 'supp' ? d.auto : '', ts:old ? old.ts : Date.now() };
+    for(const k of ['anchor','target','why','minimum','standard','stretch','time','silent']) if(d[k]!=null) h[k]=d[k];
     if (d.off) h.off = true;
     if (old && old.ar) h.ar = true;
     if (i >= 0) list[i] = h; else list.push(h);

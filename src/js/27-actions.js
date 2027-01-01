@@ -286,10 +286,11 @@ const A = {
     const v = parseNum($('#b-w').value), dv = $('#b-date').value;
     if (!(v >= 20 && v <= 400)) { toast('Введите вес в килограммах, например 58,5'); $('#b-w').focus(); return; }
     const d = dv ? new Date(dv + 'T08:00').getTime() : Date.now(); if (!Number.isFinite(d)) { toast('Проверьте дату'); return; }
-    const k = dayKey(d); S.profile.body = S.profile.body.filter(e => dayKey(e.d) !== k); S.profile.body.push({ id:uid(), d, w:Math.round(v * 10) / 10 });
+    const k = dayKey(d); if(k>Daily.clock(S.profile).day) return toast('Проверьте дату');
+    Daily.measure(S.profile,k,'w',Math.round(v*10)/10); Daily.stamp(S.profile,k,'removed_body',false);
     $('#b-w').value = ''; saveProfile(); buzz(10); toast(`Записано: ${nf(v, 1)} кг`); render();
   },
-  bodyDel: el => { S.profile.body = S.profile.body.filter(e => e.id !== el.dataset.id); saveProfile(); render(); },
+  bodyDel: el => { const row=S.profile.body.find(e=>e.id===el.dataset.id); if(row)Daily.stamp(S.profile,Daily.entryDate(S.profile,row),'removed_body',true); S.profile.body = S.profile.body.filter(e => e.id !== el.dataset.id); saveProfile(); render(); },
   bodyTab: el => { S.bodyTab = el.dataset.t; buzz(6); render(); },
   measKey: el => { S.measKey = el.dataset.k; render(); },
   measAdd: () => {
@@ -299,12 +300,13 @@ const A = {
     MEAS.forEach(([k, l]) => { const el = $('#m-' + k), v = el ? parseNum(el.value) : null; if (v == null) return; if (v < 10 || v > 300) { bad = bad || l; return; } e[k] = Math.round(v * 10) / 10; n++; });
     if (bad) { toast(`Проверьте поле «${bad}»: нужны сантиметры, например 72,5`); return; }
     if (!n) { toast('Заполните хотя бы один замер'); const f = $('#m-waist'); if (f) f.focus(); return; }
-    const k = dayKey(d), old = S.profile.meas.find(x => dayKey(x.d) === k);
-    if (old) Object.assign(old, e, { id:old.id }); else S.profile.meas.push(e);
+    const k=dayKey(d); if(k>Daily.clock(S.profile).day) return toast('Проверьте дату');
+    MEAS.forEach(([key])=>{if(e[key]) Daily.measure(S.profile,k,key,e[key]);});
+    Daily.stamp(S.profile,k,'removed_meas',false);
     MEAS.forEach(([k2]) => { const el = $('#m-' + k2); if (el) el.value = ''; });
     saveProfile(); buzz(10); toast('Замеры записаны'); render();
   },
-  measDel: el => { S.profile.meas = S.profile.meas.filter(e => e.id !== el.dataset.id); saveProfile(); render(); },
+  measDel: el => { const row=S.profile.meas.find(e=>e.id===el.dataset.id); if(row)Daily.stamp(S.profile,Daily.entryDate(S.profile,row),'removed_meas',true); S.profile.meas = S.profile.meas.filter(e => e.id !== el.dataset.id); saveProfile(); render(); },
   phOpen: el => openSheet({ type:'ph', id:el.dataset.id, confirm:false }),
   phCmp: el => { if (!S.photos) return; S.photos.cmp[+el.dataset.i] = el.dataset.id; S.sheets = []; buzz(8); render(); },
   phDel: async el => {

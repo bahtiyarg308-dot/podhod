@@ -70,6 +70,9 @@ function moveInd() {
   if (r && ri && r.offsetHeight) { ri.style.transform = `translateY(${r.offsetTop}px)`; requestAnimationFrame(() => ri.classList.add('ready')); }
 }
 function viewHTML() {
+  if (S.metaLoaded && ready() && !gateOk()) return loadingHTML();
+  if (S.view === 'nutrition') return ready()?DayUI.nutrition():loadingHTML();
+  if (S.view === 'insights') return ready()?DayUI.insights():loadingHTML();
   if (S.view === 'editor' && S.editing) return editorHTML(S.editing, 'edit');
   if (S.view === 'log') return viewLog();
   if (S.view === 'progress') return viewProgress();
@@ -147,12 +150,14 @@ function viewToday() {
   const thisWeek = S.workouts.filter(w => w.start >= ws), a = agg(thisWeek);
   const sum = thisWeek.length ? `${a.n} ${plural(a.n, ['тренировка','тренировки','тренировок'])} · ${ton(a.vol)} · ${fmtDur(a.dur)}` : 'На этой неделе тренировок пока нет';
   const tpls = S.profile.templates, last = S.workouts[0];
-  return `${headHTML(title, eb)}
-    ${dbgHTML()}${hungerHTML()}${heroMini()}${dayCardHTML()}
+  const dashboard=DayUI.today(), record=Daily.read(S.profile,DayUI.date());
+  if(DayUI.date()!==Daily.clock(S.profile).day || Daily.protectedDay(record)) return dashboard+bannersHTML()+supCardHTML();
+  return `${dashboard}
+    ${dbgHTML()}${heroMini()}
     <section class="week" aria-label="Эта неделя">${days}</section>
     <p class="week-sum">${sum}</p>
-    ${panTodayHTML()}${planTodayHTML()}
-    ${habCardHTML()}
+    ${!record.skip_train&&!S.profile.settings4?.disabled?.includes('train')?panTodayHTML()+planTodayHTML():''}
+    ${S.profile.habits.length?'':habCardHTML()}
     ${reportBanner()}${weekBanner()}${bannersHTML()}
     ${supCardHTML()}
     ${recCardHTML()}
@@ -214,6 +219,7 @@ function editorHTML(w, mode) {
     ${mode === 'active' && w.exercises.some(panItem) ? '<p class="fine">Разминка 5–7 мин и 2–3 подводящих подхода. Номера — по схеме программы.</p>' : ''}
     <div class="ed-stats${mode === 'active' ? ' fx-stats' : ''}">${mode === 'active' ? flywheel('live',st.sets) : ''}<div><b id="st-vol">${ton(st.vol)}</b><span>объём</span></div><div><b id="st-sets">${st.sets}</b><span>${plural(st.sets,['подход','подхода','подходов'])}</span></div><div class="${prs.size ? 'is-pr' : ''}"><b id="st-pr" class="${S.bumpPr ? 'bump' : ''}">${prs.size}</b><span>${plural(prs.size, ['рекорд','рекорда','рекордов'])}</span></div></div>
     ${w.exercises.length ? '' : `<div class="ed-empty">Добавьте первое упражнение. Если вы уже его делали, рядом с каждым подходом будет виден прошлый результат.</div>`}
+    ${mode==='active'?`<button class="btn btn-block" data-act="pain4">${Daily.read(S.profile,Daily.clock(S.profile).day).pain?'Отмечена боль · остановите нагрузку':'Отметить дискомфорт'}</button>`:''}
     <div class="xlist">${w.exercises.map((x, xi) => xcardHTML(w, x, xi, prs)).join('')}</div>
     <button class="btn btn-add ed-add" data-act="addEx">${icon('plus')} Добавить упражнение</button>
     ${mode === 'active' ? `<div class="ed-foot"><button class="btn btn-primary btn-lg btn-block" data-act="finishOpen">Завершить тренировку</button><button class="btn btn-ghost btn-block" data-act="discardOpen">Отменить тренировку</button></div>` : ''}
@@ -237,7 +243,7 @@ function xcardHTML(w, x, xi, prs) {
       ${inputs}
       <button class="set-check" data-act="setDone" data-x="${xi}" data-i="${si}" aria-pressed="${!!s.done}" aria-label="${s.done ? 'Снять отметку' : 'Подход выполнен'}">${pr ? icon('star', 'ic-f') : icon('check')}${s.done && s.rir != null ? `<span class="rv">${s.rir >= 3 ? '3+' : s.rir}</span>` : ''}</button>
       <button class="set-del" data-act="setDel" data-x="${xi}" data-i="${si}" aria-label="Удалить подход">${icon('x')}</button>
-    </div>${swClose()}${S.rirAsk === x.k + ':' + si && s.done ? `<div class="rir-ask" data-key="ra-${x.k}-${si}"><span>Сколько ещё могли?</span>${[0, 1, 2, 3].map(v => `<button class="chip" data-act="setRir" data-x="${xi}" data-i="${si}" data-v="${v}" aria-pressed="${s.rir === v}">${v === 3 ? '3+' : v}</button>`).join('')}<button class="icon-btn" data-act="rirSkip" aria-label="Не отмечать">${icon('x')}</button></div>` : ''}`;
+    </div>${swClose()}${S.rirAsk === x.k + ':' + si && s.done ? `<div class="rir-ask" data-key="ra-${x.k}-${si}"><span>Запас · RIR / RPE</span>${[0, 1, 2, 3].map(v => `<button class="chip" data-act="setRir" data-x="${xi}" data-i="${si}" data-v="${v}" aria-pressed="${s.rir === v}">${v === 3 ? '3+ / ≤7' : v+' / '+(10-v)}</button>`).join('')}<button class="icon-btn" data-act="rirSkip" aria-label="Не отмечать">${icon('x')}</button></div>` : ''}`;
   }).join('');
   const sub = `${MUSCLES[ex.muscle] || ''} · ${EQUIP[ex.equip] || ''} · ${last ? 'прошлый раз ' + dShort(last.start) : 'впервые'}`;
   const plates = ex.equip === 'barbell' ? `<div class="plates" id="pl-${x.k}">${platesHTML(topWeight(w, x, ex.kind), S.profile.bar)}</div>` : '';
@@ -254,6 +260,8 @@ function xcardHTML(w, x, xi, prs) {
 /* progress hint: double progression from the last session of this exercise */
 const INC = { barbell:2.5, dumbbell:2, machine:2.5, cable:2.5, smith:2.5, kettlebell:4, band:1, body:2.5, other:2.5 };
 function hintFor(x, ex, last) {
+  const day=Daily.read(S.profile,Daily.clock(S.profile).day);
+  if(Daily.protectedDay(day)||day.fatigue>=4||day.feel<=2||day.energy<=2||day.sleep<6) return null;
   if (!last) return null;
   const ws = last.all.filter(s => !s.warm); if (!ws.length) return null;
   if (ex.kind === 'wr' || (ex.kind === 'bw' && ws.some(s => num(s.w) > 0))) {
@@ -452,7 +460,7 @@ function viewProgress() {
 }
 
 /* ---------- body ---------- */
-const MEAS = [['chest', 'Грудь'], ['waist', 'Талия'], ['hips', 'Бёдра'], ['arm', 'Рука'], ['thigh', 'Нога']];
+const MEAS = [['chest','Грудь'],['waist','Талия'],['hips','Ягодицы'],['arm','Рука'],['thigh','Нога']];
 const PHURL = new Map();
 function viewBody() {
   const head = headHTML('Тело', 'Вес, замеры и фото');
@@ -495,14 +503,14 @@ function measHTML() {
   const kv = MEAS.map(([k, l]) => {
     const vals = list.filter(e => e[k] > 0); if (!vals.length) return `<div><b>—</b><span>${l}</span></div>`;
     const cur = vals[0], first = vals[vals.length - 1], d = vals.length > 1 ? cur[k] - first[k] : null;
-    return `<div><b>${nf(cur[k], 1)} см</b><span>${l}</span>${d == null ? '' : `<small class="kd2">${d > 0 ? '+' : d < 0 ? '−' : '±'}${nf(Math.abs(d), 1)} см с ${dShort(first.d)}</small>`}</div>`;
+    return `<div><b>${nf(cur[k], 1)} см</b><span>${l}</span>${d == null ? '' : `<small class="kd2">${d > 0 ? '+' : d < 0 ? '−' : '±'}${nf(Math.abs(d), 1)} см с ${dShort(first.d)} · ${nf(cur[k]-vals[1][k],1)} см к прошлому</small>`}</div>`;
   }).join('');
   const pts = [...list].reverse().filter(e => e[key] > 0).map(e => ({ x:e.d, y:e[key] }));
   const lbl = (MEAS.find(m => m[0] === key) || MEAS[1])[1];
   return form + `
     <section class="sec"><div class="kv k5">${kv}</div></section>
     <section class="sec"><div class="sec-head"><h2 class="h2">Динамика · ${lbl.toLowerCase()}</h2></div><div class="panel">
-      <div class="seg" role="group" aria-label="Замер" style="margin-bottom:12px">${MEAS.map(([k, l]) => `<button data-act="measKey" data-k="${k}" aria-pressed="${key === k}">${l}</button>`).join('')}</div>
+      <div class="seg d4measures" role="group" aria-label="Замер" style="margin-bottom:12px">${MEAS.map(([k, l]) => `<button data-act="measKey" data-k="${k}" aria-pressed="${key === k}">${l}</button>`).join('')}</div>
       ${chart('line', 'ch-meas', pts, { h:200, key, fy:v => nf(v, 1) + ' см', fa:v => nf(v, 0), empty:'Нет записей для этого замера', aria:'Замер: ' + lbl })}</div></section>
     <section class="sec"><div class="sec-head"><h2 class="h2">Записи</h2></div><div class="panel"><ul class="mlist">${list.map(e => `<li data-key="ms-${esc(e.id)}" class="swp-li">${swOpen('ms', e.id, 'sw-m')}<span><b>${dShort(e.d)}</b> ${MEAS.filter(([k]) => e[k] > 0).map(([k, l]) => `<span class="muted">${l}</span> ${nf(e[k], 1)}`).join(' · ')}</span><button class="icon-btn" data-act="measDel" data-id="${esc(e.id)}" aria-label="Удалить замеры">${icon('x')}</button>${swClose()}</li>`).join('')}</ul></div></section>`;
 }
@@ -522,9 +530,10 @@ function shrinkImage(file, max, q) {
 }
 function photosHTML() {
   const P = S.photos; if (!P || P.pid !== S.pid) { loadPhotos(); return loadingHTML(); }
-  const list = P.list, today = dayKey(Date.now());
+  const list = P.list, today = DayUI.date();
   const add = `<div class="panel"><div class="bform">
       <label class="lbl">Дата снимка<input type="date" class="field" id="ph-date" value="${today}" max="${today}"></label>
+      <label class="lbl">Ракурс<select class="field" id="ph-side"><option>Спереди</option><option>Сбоку</option><option>Сзади</option></select></label>
       <label class="btn btn-primary" for="ph-file" role="button" tabindex="0">${icon('plus')} Добавить фото</label><input type="file" id="ph-file" accept="image/*" data-ch="phAdd" hidden>
     </div><p class="fine">Фото хранятся только на этом телефоне: они не уходят партнёру и не попадают в резервную копию.</p></div>`;
   if (!list.length) return add + `<div class="sec empty"><h3>Фото «до / после»</h3><p>Снимайте раз в 2–4 недели в одном месте, при одном свете и в одной позе — тогда разница будет видна честно.</p></div>`;
@@ -533,8 +542,8 @@ function photosHTML() {
   const wAt = d => { const e = [...S.profile.body].sort((x, y) => Math.abs(x.d - d) - Math.abs(y.d - d))[0]; return e && Math.abs(e.d - d) < 10 * DAY ? nf(e.w, 1) + ' кг' : ''; };
   const fig = (l, p) => `<figure><img src="${PHURL.get(p.id) || ''}" alt="${l}, ${dShort(p.d)}"><figcaption><b>${l}</b> · ${dShort(p.d)}${wAt(p.d) ? ' · ' + wAt(p.d) : ''}</figcaption></figure>`;
   const days = Math.round((b.d - a.d) / DAY);
-  const cmp = list.length > 1 && a !== b ? `<section class="sec"><div class="sec-head"><h2 class="h2">До / после</h2><span class="h2">${days} ${plural(days, ['день','дня','дней'])}</span></div><div class="cmp">${fig('До', a)}${fig('После', b)}</div><p class="fine">Нажмите на любое фото ниже, чтобы выбрать его как «до» или «после».</p></section>` : '';
-  const grid = `<section class="sec"><div class="sec-head"><h2 class="h2">Все фото · ${list.length}</h2></div><div class="phs">${[...list].reverse().map(p => `<button class="ph" data-act="phOpen" data-id="${esc(p.id)}" data-key="ph-${esc(p.id)}"><img src="${PHURL.get(p.id) || ''}" alt="Фото ${dShort(p.d)}"><span>${dShort(p.d)}</span></button>`).join('')}</div></section>`;
+  const cmp = list.length > 1 && a !== b ? `<section class="sec"><div class="sec-head"><h2 class="h2">До / после</h2><span class="h2">${days} ${plural(days, ['день','дня','дней'])}</span></div><div class="cmp">${fig('До', a)}${fig('После', b)}</div><div class="d4compare"><img src="${PHURL.get(a.id)||''}" alt="До"><img src="${PHURL.get(b.id)||''}" alt="После"></div><input type="range" min="0" max="100" value="50" data-in="photoCompare" aria-label="Граница сравнения"><p class="fine">Нажмите на любое фото ниже, чтобы выбрать его как «до» или «после».</p></section>` : '';
+  const grid = `<section class="sec"><div class="sec-head"><h2 class="h2">Все фото · ${list.length}</h2></div><div class="phs">${[...list].reverse().map(p => `<button class="ph" data-act="phOpen" data-id="${esc(p.id)}" data-key="ph-${esc(p.id)}"><img src="${PHURL.get(p.id) || ''}" alt="Фото ${dShort(p.d)}"><span>${dShort(p.d)} ${esc(p.side)}</span></button>`).join('')}</div></section>`;
   return add + cmp + grid;
 }
 

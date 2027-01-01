@@ -43,6 +43,7 @@
   "css/40-pantera.css",
   "css/41-motion.css",
   "css/42-tech.css",
+  "css/43-daily.css",
   "body.html",
   "js/00-start.js",
   "js/01-helpers.js",
@@ -97,6 +98,7 @@
   "js/51-tech-scene.js",
   "js/52-tech-view.js",
   "js/53-daily.mjs",
+  "js/54-today.js",
   "js/44-events.js",
   "tail.html"
 ]

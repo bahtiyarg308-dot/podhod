@@ -74,7 +74,7 @@ function ssGo(w, nx) {
   setTimeout(() => { const c = $$('.xcard')[nx]; if (c) c.scrollIntoView({ behavior:RM ? 'auto' : 'smooth', block:'start' }); }, 260);
 }
 function planTodayHTML() {
-  const p = S.profile.plan || {}, id = p[new Date(Date.now()).getDay()], t = id && S.profile.templates.find(x => x.id === id); if (!t) return freeStart();
+  const t=Daily.template(S.profile,Daily.clock(S.profile).day), id=t?.id; if (!t) return freeStart();
   const done = S.workouts.some(w => dayKey(w.start) === dayKey(Date.now()) && (!t.panteraDay || w.tpl === t.id));
   const plan = `<div class="plan-today fx-plan${done ? ' done' : ''}">${done ? '' : flywheel('plan')}<span><small>${done ? 'План на сегодня выполнен' : 'По плану сегодня'}</small><b>${esc(t.name)}</b></span>${done ? icon('check') : `<button class="btn btn-primary btn-sm" data-act="startTpl" data-id="${esc(t.id)}">${icon('play', 'ic-f')} Начать</button>`}</div>`;
   return startControl(plan,done);

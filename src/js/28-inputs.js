@@ -34,11 +34,16 @@ const CHG = {
     if (!KV.db) { toast('В этом браузере фото сохранить не получится'); return; }
     try {
       toast('Сохраняю фото…');
-      const blob = await shrinkImage(file, 1440, .82), id = uid(), dv = ($('#ph-date') || {}).value;
+      const pid=S.pid, side=$('#ph-side')?.value, dv=$('#ph-date')?.value, id=uid();
+      if(!Daily.validDate(dv)||dv>Daily.clock(S.profile).day) return toast('Проверьте дату');
+      const blob = await shrinkImage(file,1440,.82); if(pid!==S.pid)return;
       const d = dv ? new Date(dv + 'T12:00').getTime() : Date.now();
-      await KV.set('pb:' + id, blob);
-      const pid = S.pid, list = (S.photos && S.photos.pid === pid) ? S.photos.list : ((await KV.get('ph:' + pid)) || []);
-      list.push({ id, d }); list.sort((a, b) => a.d - b.d); await KV.set('ph:' + pid, list);
+      if(!await KV.set('pb:' + id, blob)) throw Error('Storage');
+      const list = (S.photos && S.photos.pid === pid) ? S.photos.list : ((await KV.get('ph:' + pid)) || []);
+      list.push({ id, d, side }); list.sort((a, b) => a.d - b.d);
+      if(!await KV.set('ph:'+pid,list)){await KV.del('pb:'+id);throw Error('Storage');}
+      if(pid!==S.pid)return;
+      Daily.stamp(S.profile,dv,'photo',true);saveProfile();
       PHURL.set(id, URL.createObjectURL(blob));
       S.photos = { pid, list, cmp:(S.photos && S.photos.pid === pid && S.photos.cmp) || [] }; buzz(10); toast('Фото добавлено'); render();
     } catch (e) { toast('Не получилось добавить фото. Попробуйте другое изображение'); }

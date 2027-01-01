@@ -20,7 +20,7 @@ const AI_ERR = {
 };
 
 /* ---------- сводка для ИИ: всё о вас, кроме переписки; без имени и почты, без фото и данных партнёра ---------- */
-const AI_CONSENT = 2; // версия согласия: при расширении данных число растёт, и приложение спрашивает заново
+const AI_CONSENT = 3; // версия согласия: при расширении данных число растёт, и приложение спрашивает заново
 const AI_CTX_MAX = 20000; // знаков; воркер принимает до 24000
 const WDN = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
 function aiSets(x, e) { // подходы одного упражнения коротко: «3x(82.5x8), 80x6»
@@ -37,7 +37,7 @@ function aiContext() {
   const byMonth = {}; S.workouts.forEach(w => { const k = dayKey(w.start).slice(0, 7); (byMonth[k] || (byMonth[k] = [])).push(w); });
   ctx.months = Object.keys(byMonth).sort().reverse().slice(0, 12).map(k => { const a = agg(byMonth[k]); return { m: k, trainings: a.n, tons: Math.round(a.vol / 100) / 10 }; });
   const bw = [...(p.body || [])].sort((a, b) => b.d - a.d).slice(0, 15).map(e => ({ d: dayKey(e.d), kg: e.w })); if (bw.length) ctx.weight = bw;
-  const ms = [...(p.meas || [])].sort((a, b) => b.d - a.d).slice(0, 6).map(e => { const o = { d: dayKey(e.d) }; MEAS.forEach(([k]) => { if (e[k] > 0) o[k] = e[k]; }); return o; }); if (ms.length) ctx.measurementsCm = ms;
+  const ms = [...(p.meas || [])].sort((a, b) => b.d - a.d).slice(0, 6).map(e => { const o = { d: dayKey(e.d) }; MEAS.slice(0,5).forEach(([k]) => { if (e[k] > 0) o[k] = e[k]; }); return o; }); if (ms.length) ctx.measurementsCm = ms;
   ctx.workouts = S.workouts.slice(0, 12).map(w => { const o = { d: dayKey(w.start), t: w.title || 'Тренировка' }; if (w.end > w.start) o.min = Math.round((w.end - w.start) / 60000); const f = FEELS.find(x => x[0] === w.feel); if (f) o.feel = f[1]; if (w.note) o.note = String(w.note).slice(0, 200); o.ex = (w.exercises || []).map(x => { const e = exById(x.ex), t = aiSets(x, e); return t ? `${e.name}: ${t}` : null; }).filter(Boolean).slice(0, 10); return o; });
   const top = Object.entries(D.usage).sort((a, b) => b[1] - a[1]).slice(0, 25);
   ctx.exercises = top.map(([id, n]) => { const e = exById(id), h = D.hist[id] || [], l = h[h.length - 1], bb = D.best[id] || {}; const o = { n: e.name, sessions: n, last: l ? dayKey(l.start) : null }; if (bb.maxW) o.maxKg = bb.maxW; const be = Math.round(Math.max(0, ...h.map(x => x.topE || 0))); if (be) { o.e1rmBest = be; o.e1rmLast = Math.round(l.topE || 0); } return o; });
