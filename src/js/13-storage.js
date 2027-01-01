@@ -3,7 +3,7 @@ let dirty = false, dirtyT = null;
 function syncCur() { S.store[S.pid] = { profile:S.profile, workouts:S.workouts, active:S.active }; }
 let LDIRTY = 0;
 function markDirty() { dirty = true; LDIRTY++; clearTimeout(dirtyT); dirtyT = setTimeout(flush, 250); }
-function flush() { clearTimeout(dirtyT); dirtyT = null; if (!dirty) return; dirty = false; syncCur(); KV.set('p:' + S.pid, { profile:S.profile, workouts:S.workouts, active:S.active }).then(ok=>{ if(!ok) toast('Не удалось сохранить на устройстве. Проверьте свободное место и сделайте экспорт.'); }); }
+function flush() { clearTimeout(dirtyT); dirtyT = null; if (!dirty) return; dirty = false; syncCur(); return KV.set('p:' + S.pid, { profile:S.profile, workouts:S.workouts, active:S.active }).then(ok=>{ if(!ok) toast('Не удалось сохранить на устройстве. Проверьте свободное место и сделайте экспорт.'); return ok; }); }
 function saveMeta() { if (S.meta) KV.set('meta', clean(S.meta)); }
 function ensureMeta() { if (!S.meta) S.meta = { profiles:[{ id:'main', name:'', color:'red' }], cur:'main', theme:'auto' }; return S.meta; }
 function saveProfile() { derive(); markDirty(); schedulePush(); }

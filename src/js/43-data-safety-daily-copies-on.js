@@ -1,5 +1,5 @@
 /* ================= data safety: daily copies on the phone, restore, error log ================= */
-const SCHEMA = 3, SNAP_DAILY = 7, SNAP_SPECIAL = 4;
+const SCHEMA = 4, SNAP_DAILY = 7, SNAP_SPECIAL = 4;
 const SNAP_WHY = { day:'ежедневная', upd:'перед обновлением', pre:'перед возвратом', hand:'вручную' };
 const snapIndex = async () => { const a = await KV.get('snaps'); return Array.isArray(a) ? a : []; };
 async function snapNow(why = 'day') {
@@ -7,9 +7,9 @@ async function snapNow(why = 'day') {
     flush(); syncCur();
     const data = {}; let w = 0;
     profiles().forEach(p => { const d = S.store[p.id] || {}; data[p.id] = { profile:d.profile || null, workouts:d.workouts || [] }; w += (d.workouts || []).length; });
-    if (!w && why !== 'hand') return false;                       // nothing to protect yet
+    if (!w && why !== 'hand' && !Object.values(data).some(({profile:p})=>p&&(p.days4||p.body?.length||p.meas?.length||p.habits?.length||p.settings4))) return false;                       // nothing to protect yet
     const day = dayKey(Date.now()), id = why === 'day' ? day : `${day}-${why}-${Date.now().toString(36)}`;
-    await KV.set('snap:' + id, { at:Date.now(), v:APP_VERSION, w, meta:{ profiles:clean(profiles()) }, data:clean(data) });
+    if(!await KV.set('snap:' + id, { at:Date.now(), v:APP_VERSION, w, meta:{ profiles:clean(profiles()) }, data:clean(data) })) return false;
     let idx = (await snapIndex()).filter(x => x.id !== id); idx.push({ id, at:Date.now(), w, why, v:APP_VERSION });
     idx.sort((a, b) => b.at - a.at);
     const daily = idx.filter(x => x.why === 'day'), special = idx.filter(x => x.why !== 'day');
@@ -38,7 +38,8 @@ async function snapRestore(id) {
 const ERRLOG = [];
 function logErr(kind, e) {
   try {
-    const m = String((e && (e.message || (e.reason && e.reason.message))) || e || '').slice(0, 260), st = String((e && e.stack) || '').split('\n').slice(0, 3).join(' | ').slice(0, 260), last = ERRLOG[ERRLOG.length - 1];
+    const m = ['TypeError','RangeError','SyntaxError','ReferenceError','NetworkError'].includes(e?.name)?e.name:'Ошибка '+kind;
+    const st = (String(e?.stack||'').match(/(?:app|sw)\.js(?:\?v=[a-f0-9]+)?:\d+:\d+/g)||[]).slice(0,3).join(' | '), last=ERRLOG.at(-1);
     if (last && last.m === m && Date.now() - last.t < 3000) return;
     ERRLOG.push({ t:Date.now(), v:APP_VERSION, k:kind, m, st, view:S.view }); if (ERRLOG.length > 30) ERRLOG.shift();
     KV.set('errlog', ERRLOG);

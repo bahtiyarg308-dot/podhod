@@ -5,7 +5,7 @@ const DayUI = (() => {
   const N=Daily, now=()=>N.clock(S.profile), date=()=>S.day4||now().day;
   const rec=()=>N.read(S.profile,date()), settings=()=>N.cfg(S.profile);
   const stamp=(key,value,d=date())=>N.stamp(S.profile,d,key,value);
-  const save=(msg,close=true)=>{ if(close) S.sheets.pop(); saveProfile(); flush(); render(); if(msg) toast(msg); };
+  const save=(msg,close=true)=>{ if(close) S.sheets.pop(); saveProfile(); const pid=S.pid, stored=flush(); render(); if(msg) stored?.then(ok=>{if(ok&&S.pid===pid) toast(msg);}); };
   const button=(act,label,v='',cls='btn')=>`<button type="button" class="${cls}" data-act="${act}" ${act==='later4'?'aria-label="Изменить задание"':act==='date4'?'aria-label="Сменить дату"':''} data-v="${esc(v)}">${label}</button>`;
   const field=(k,l,v='',type='text',attrs='')=>`<label class="lbl">${l}<input class="field" id="d4-${k}" data-in="dailyDraft" data-f="${k}" type="${type}" value="${esc(v)}" ${attrs}></label>`;
   const dec=(k,l,v='',attrs='')=>field(k,l,v??'','text','inputmode="decimal" maxlength="10" '+attrs);
@@ -65,7 +65,7 @@ const DayUI = (() => {
       return t?startWorkout(t):A.startEmpty();
     }
     if(id==='food') return go('nutrition');
-    if(id==='closed'){ stamp('closed',!r.closed);return save(r.closed?'Дневник открыт':'Дневник завершён',false); }
+    if(id==='closed'){ const was=r.closed;stamp('closed',!was);return save(was?'Дневник открыт':'Дневник завершён',false); }
     if(id==='catch'){stamp('catch',true);save('',false);setDay(N.shift(d,-1));return go('nutrition');}
     if(id==='review'){stamp('review',true);save('',false);return go('insights');}
     if(id==='goal') return open('settings4',settings());
