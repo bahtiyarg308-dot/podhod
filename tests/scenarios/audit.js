@@ -86,7 +86,7 @@ const SHOTS = process.env.SHOTS !== '0', SEX = process.env.SEX || '';
       const cur = await p.evaluate(() => document.querySelector('.tab[aria-current]') && document.querySelector('.tab[aria-current]').dataset.v);
       if (cur !== (HOME[v] || v)) errs.push(`tab ${v} did not open (current ${cur})`);
       await audit(v); await shot('02-' + v); await shot('02-' + v + '-full', { full: true });
-      if (v === 'body') { for (const t of ['m', 'p', 'w']) { await tap(`[data-act="bodyTab"][data-t="${t}"]`); await audit('body-' + t); } }
+      if (v === 'body') { for (const t of ['m', 'p', 'w']) { await tap(`[data-act="bodyTab"][data-t="${t}"]`); await audit('body-' + t); if (t === 'm') { await p.waitForFunction(() => !document.querySelector('#main').classList.contains('enter')); await audit('body-m-settled'); } } }
       if (v === 'progress') console.log('tabs@progress:', await tabs());
     }
     await tap('.tab[data-v="hero"]', { w: 650 });

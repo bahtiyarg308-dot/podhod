@@ -157,6 +157,9 @@ ul,ol{margin:0;padding:0;list-style:none}
 #main.enter .jrow{animation:rise-in .5s var(--out) both;animation-delay:calc(.1s + var(--i) * 30ms)}
 #main.enter .medal{animation:pop-in .5s var(--spring) both;animation-delay:calc(.15s + var(--i) * 35ms)}
 
+
+/* Keep entrance transforms inside the viewport without masking layout overflow at rest. */
+#main.enter{overflow-x:clip}
 /* ---------- type & headers ---------- */
 .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:20px}
 .ph-text{min-width:0}
