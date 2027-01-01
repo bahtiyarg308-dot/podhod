@@ -1,6 +1,6 @@
 /* «Подход» — офлайн-кеш. При каждом обновлении приложения меняйте VERSION. */
-const VERSION = 'podhod-3.9.1';
-const APP_JS = './app.js?v=5bb88be702'; // rewritten by tools/build.js
+const VERSION = 'podhod-4.0.0';
+const APP_JS = './app.js?v=d1d2abd05f'; // rewritten by tools/build.js
 const ASSETS = [
   './',
   './index.html',
@@ -47,14 +47,14 @@ async function localMovie(req) {
     'Content-Range':'bytes '+start+'-'+end+'/'+size,'Content-Length':String(end-start+1)}})
 }
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('podhod-') && k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('message', e => { if (e.data === 'skip') self.skipWaiting(); });
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;
+  if (url.origin !== self.location.origin || !url.pathname.startsWith(new URL(self.registration.scope).pathname)) return;
   const ROOT = new URL('./', self.registration.scope).pathname;
   if (MEDIA.some(x => new URL(x, self.registration.scope).pathname === url.pathname)) {
     e.respondWith(localMovie(req));

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Подход</title>
-<meta name="description" content="Дневник тренировок: подходы, рекорды, прогресс. Работает без интернета.">
+<meta name="description" content="Ежедневный план, питание, тренировки и динамика. Работает без интернета.">
 <meta name="theme-color" content="#0D0E10">
 <meta name="color-scheme" content="dark light">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1701,6 +1701,79 @@ html[data-oled="1"][data-look="noir"]:not([data-theme="light"]){--bg:#000;--surf
 .pullup-clip [hidden]{display:none!important}
 .pullup-unavailable{margin:4px 0 0}
 [data-quick="pullup"] .quick-map{margin-top:12px;margin-bottom:0}
+/* Daily overview */
+.daily4,.d4form,.d4habit{--mint:#78d6b1;--sky:#88b9ed;--sand:#d9b17d;overflow-wrap:anywhere;line-height:1.45;font-variant-numeric:tabular-nums}
+[data-theme=light] :is(.daily4,.d4form,.d4habit){--mint:#177754;--sky:#255faf;--sand:#945d18}
+.daily4 .page-head{margin-bottom:10px}
+.daily4 .h1{font:650 26px/1.2 Rubik,system-ui,sans-serif;letter-spacing:-.7px;text-transform:none}
+.daily4 h3,.d4form h3{margin:22px 0 6px;font-size:16px;font-weight:600}
+.daily4 p,.d4form p,.d4habit p{font-size:15px;color:var(--ink-2);margin:10px 0}
+.daily4 small,.d4form small{font-size:13px;color:var(--muted)}
+.daily4 .chip,.d4form .chip{height:auto;min-height:42px;white-space:normal;overflow-wrap:anywhere;text-align:left;max-width:100%}
+.d4links,.d4date,.d4weight,.d4row,.d4task,.d4check{display:flex;align-items:center;gap:8px}
+.d4links{flex-wrap:wrap;margin:12px 0}
+.d4date{margin:4px 0 16px;gap:2px}
+.d4date label{position:relative;font-size:15px;font-weight:500;cursor:pointer}
+.d4date input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.d4date .chip{margin-left:auto;font-size:13px;max-width:52%}
+.d4date .ic{width:16px}
+.d4hero{display:grid;grid-template-columns:minmax(0,1fr) clamp(76px,24vw,110px);align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:clamp(16px,5vw,25px)}
+.d4hero h2{font:600 clamp(21px,5vw,26px)/1.18 Rubik,system-ui,sans-serif;margin:6px 0 16px;letter-spacing:-.55px}
+.d4hero .btn{min-height:44px}
+.d4hero .btn.btn-primary{background:var(--mint);color:#08261e}
+[data-theme=light] .d4hero .btn.btn-primary{color:#fff}
+.d4ring{position:relative;display:grid;place-items:center;aspect-ratio:1}
+.d4ring svg{position:absolute;inset:0;transform:rotate(-90deg);fill:none;stroke:var(--line);stroke-width:7;stroke-linecap:round}
+.d4ring circle+circle{stroke:var(--mint);transition:stroke-dasharray .35s ease}
+.d4ring b{font-size:23px}
+.d4summary{display:grid;grid-template-columns:1fr auto;align-items:center;gap:16px;padding:16px 0;border-block:1px solid var(--line);font-size:14px}
+.d4summary small,.d4item small{display:block}
+.d4summary strong{font-size:28px;letter-spacing:-.9px}
+.d4mac{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;font-size:13px;color:var(--ink-2)}
+.d4bar{height:5px;border-radius:4px;display:block;margin:7px 0;background:var(--line);overflow:hidden}
+.d4bar i{display:block;height:100%;background:var(--mint);border-radius:4px}
+.d4mac>div:nth-child(2) i{background:var(--sand)}
+.d4mac>div:nth-child(3) i{background:var(--sky)}
+.d4weight{margin-top:12px;flex-wrap:wrap}
+.d4hint{border-left:3px solid var(--mint);padding:3px 0 3px 12px}
+.d4row{border-bottom:1px solid var(--line);min-height:52px}
+.d4task,.d4item{flex:1;min-width:0;min-height:48px;text-align:left;gap:12px;font-size:16px}
+.d4item{display:block;width:100%;padding-block:8px;overflow-wrap:anywhere}
+.d4task i{display:grid;place-items:center;flex:none;width:22px;height:22px;border:1.5px solid var(--muted);border-radius:50%}
+.d4task span{min-width:0;overflow-wrap:anywhere}
+.d4task small{margin-left:auto}
+.d4row.complete{color:var(--muted)}
+.complete .d4task i{background:var(--mint);color:var(--bg);border:none}
+.d4more{flex:none;color:var(--ink-2);width:44px;height:44px;letter-spacing:1px}
+.d4grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.d4form>.lbl,.d4form>.btn,.d4form>.d4grid,.daily4>.btn,.daily4>.lbl{margin:12px 0;width:100%}
+.d4form .btn,.d4grid .btn{white-space:normal;height:auto;min-height:46px}
+:is(.d4form,.daily4,.d4grid) :is(.field,.lbl){width:100%;min-width:0;max-width:100%}
+:is(.d4form,.daily4) .field{font-size:16px}
+.d4check{min-height:44px;font-size:15px}
+.d4check input{width:20px;height:20px;accent-color:var(--mint)}
+:is(.daily4,.d4form,.d4habit) summary{cursor:pointer;padding:14px 0;font-weight:500}
+.d4habit{margin:12px 0;border-top:1px solid var(--line)}
+.d4calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.d4calendar i{padding:5px 0;text-align:center;border-radius:8px;font-size:13px;color:var(--muted);font-style:normal}
+.d4calendar .due{background:var(--surface-2)}
+.d4calendar .hit{background:var(--mint);color:var(--bg)}
+.d4compare{position:relative;aspect-ratio:3/4;background:var(--surface);overflow:hidden;border-radius:14px}
+.d4compare img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.d4compare img+img{clip-path:inset(0 0 0 var(--at,50%));background:var(--surface)}
+.d4compare+input{width:100%;height:44px}
+.seg.d4measures{display:flex;flex-wrap:wrap}
+.seg.d4measures button{flex:1 0 30%;white-space:normal;min-height:40px}
+@media(max-width:440px){.mform{grid-template-columns:repeat(2,minmax(0,1fr))}.daily4 .chip{padding-inline:10px}.d4grid input[type=date]{padding-inline:4px}.d4mac{gap:7px}}
+@media(prefers-reduced-motion:reduce){.d4ring circle+circle{transition:none}}
+
+.d4work{display:flex;align-items:center;gap:10px;font-weight:500;margin:16px 0;color:var(--ink-2)}
+.d4work .ic{color:var(--mint);flex:none}
+.rir-ask .chip{padding-inline:1px;justify-content:center;font-size:13px}
+.daily4 .d4task small,.daily4 .d4hero small,.daily4 .d4summary small{color:var(--ink-2)}
+.daily4 .d4date .icon-btn{width:42px}
+.d4date label{padding-block:10px}
+.d4date label input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;margin:0}
 </style>
 </head>
 <body>
@@ -1719,7 +1792,7 @@ html[data-oled="1"][data-look="noir"]:not([data-theme="light"]){--bg:#000;--surf
 <div id="sheet-root"></div>
 <input type="file" id="imp-file" accept=".json,application/json" data-ch="imp" hidden>
 
-<script src="app.js?v=5bb88be702"></script>
+<script src="app.js?v=d1d2abd05f"></script>
 <script>window.__podhod||document.body.insertAdjacentHTML('beforeend','<p style="padding:28px 20px;font:16px/1.5 system-ui,sans-serif;color:#999">Не удалось загрузить приложение. Проверьте интернет и обновите страницу.</p>')</script>
 
 </body>

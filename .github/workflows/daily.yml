@@ -8,7 +8,19 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        scenarios:
+          - daily4
+          - acc29 safe30
+          - smoke22 smoke22b smoke22c smoke23 smoke24
+          - smoke25 smoke26 smoke27 lens29
+          - presets30 pantera36 motion37 techniqueVideo39
+          - habits31 sound31 swipe32 sw33
+          - ai34
+          - audit-320-dark audit-375-light audit-432-dark
     steps:
       - uses: actions/checkout@v4
         with:
@@ -19,9 +31,11 @@ jobs:
       - run: npm install --ignore-scripts --no-audit --no-fund
       - run: npx playwright install chromium --only-shell
       - run: node tools/build.js && node --check app.js
-      - run: VERBOSE=1 KEEP=1 node tests/run.js daily4
+      - run: node --test tests/daily.test.mjs && node worker/test.mjs
+        if: matrix.scenarios == 'daily4'
+      - run: VERBOSE=1 KEEP=1 node tests/run.js ${{ matrix.scenarios }}
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && matrix.scenarios == 'daily4'
         with:
           name: mobile-preview
           path: tests/.tmp/preview/
