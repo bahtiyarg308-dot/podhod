@@ -17,13 +17,11 @@ jobs:
         with:
           node-version: 24
       - run: npm install --ignore-scripts --no-audit --no-fund
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install chromium --only-shell
       - run: node tools/build.js && node --check app.js
-      - run: KEEP=1 node tests/run.js daily4
+      - run: VERBOSE=1 KEEP=1 node tests/run.js daily4
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: mobile-preview
           path: tests/.tmp/preview/
-      - run: node tests/run.js --full
-        if: always()

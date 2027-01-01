@@ -7,7 +7,7 @@ const http=require('../lib/server');
   const server=http.start(8842,process.env.SITE);
   const errors=[];
   try {
-    const page=await browser.newPage({serviceWorkers:'block',timezoneId:'Europe/Moscow',colorScheme:'dark'});
+    const page=await browser.newPage({viewport:{width:390,height:860},serviceWorkers:'block',timezoneId:'Europe/Moscow',colorScheme:'dark'});
     page.on('pageerror',e=>errors.push(e.message));
     await page.route('https://**',r=>r.abort());
     await page.goto('http://127.0.0.1:8842/');
@@ -18,8 +18,8 @@ const http=require('../lib/server');
       S.profile.settings4={aim:'Ровный темп',zone:'Europe/Moscow',measure:0};
       saveMeta();saveProfile();
     });
-    await page.waitForTimeout(500);await page.reload();
-    const click=async selector=>page.locator(selector).first().click({timeout:5000});
+    await page.waitForTimeout(500);await page.reload();await page.waitForSelector('.daily4');
+    const click=async selector=>{console.log('Tap',selector);await page.locator(selector).filter({visible:true}).first().click({timeout:5000});};
     const action=(a,v)=>click('[data-act="'+a+'"]'+(v?'[data-v="'+v+'"]':''));
     await action('task4','weigh');
     await page.fill('#d4-w','75,4');await action('checkSave4');
@@ -54,5 +54,13 @@ const http=require('../lib/server');
     page.once('dialog',d=>d.dismiss());await action('configSave4');
     assert.equal(await page.evaluate(()=>window.__T.S.profile.settings4.kcal),undefined);
     assert.deepEqual(errors,[]);
+  } catch(e) {
+    const page=browser.contexts()[0]?.pages()[0];
+    if(page) {
+      fs.mkdirSync('tests/.tmp/preview',{recursive:true});
+      await page.screenshot({path:'tests/.tmp/preview/failure.png'});
+      console.error((await page.innerText('body')).slice(-500),errors);
+    }
+    throw e;
   } finally {console.log('ERRORS',JSON.stringify(errors));server.close();await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
