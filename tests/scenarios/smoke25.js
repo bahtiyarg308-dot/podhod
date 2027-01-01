@@ -9,7 +9,8 @@ const W = +(process.env.W || 375), SCHEME = process.env.SCHEME || 'dark';
   const srv = SERVER.start('8788', process.env.SITE);
   await new Promise(r => setTimeout(r, 1000));
   const seed = JSON.parse(fs.readFileSync(SEED, 'utf8')); seed.workouts.forEach(w => { delete w.demo; });
-  const newest = Math.max(...seed.workouts.map(w => w.start)), d0 = new Date(); d0.setHours(9, 0, 0, 0); const sh = d0.getTime() - 1 * 864e5 - newest; seed.workouts.forEach(w => { w.start += sh; w.end += sh; });
+  const newest = Math.max(...seed.workouts.map(w => w.start)), d0 = new Date(); d0.setHours(9, 0, 0, 0); const sh = d0.getTime() - (d0.getDate() === 1 ? 0 : 864e5) - newest; // keep a workout in the reporting month even on the first
+  seed.workouts.forEach(w => { w.start += sh; w.end += sh; });
   const errs = [], b = await chromium.launch();
   const ctx = await b.newContext({ viewport: { width: W, height: 812 }, colorScheme: SCHEME, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
   const p = await ctx.newPage();

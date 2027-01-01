@@ -2,7 +2,7 @@ name: Проверка Подхода
 on:
   push:
     branches: [feature/daily-plan-v4]
-    paths: ['app.js', '.github/workflows/daily.yml', 'tests/scenarios/daily4.js']
+    paths: ['app.js', 'tests/run.js', '.github/workflows/daily.yml', 'tests/scenarios/daily4.js']
 permissions:
   contents: read
 jobs:
