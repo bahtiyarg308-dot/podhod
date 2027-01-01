@@ -41,6 +41,8 @@ function habToggle(id, day) {
   const k = dayKey(day), t = p.hlog[k] || (p.hlog[k] = {}), on = t[id] == null;
   if (on) t[id] = HAB_DIFF[h.d || 0][1]; else delete t[id];
   if (!Object.keys(t).length) delete p.hlog[k];
+  Daily.stamp(p,k,'tick_'+id,on?t[id]:false);
+  Daily.stamp(p,k,'time_h'+id,on?Daily.clock(p).time:null);
   habFullFix(p, day);
   const full = habDay(p, day).full;
   saveProfile();

@@ -47,7 +47,7 @@ async function accToken(acc, force) {
 const fsName = p => FB.db + '/' + p;
 const fsv = v => typeof v === 'number' ? { integerValue:String(Math.round(v)) } : { stringValue:String(v) };
 const fsDoc = (p, o) => ({ name:fsName(p), fields:Object.fromEntries(Object.entries(o).filter(([, v]) => v != null).map(([k, v]) => [k, fsv(v)])) });
-const fsDec = d => { if (!d || !d.fields) return null; const o = { _n:d.name }; for (const [k, v] of Object.entries(d.fields)) o[k] = 'integerValue' in v ? +v.integerValue : 'stringValue' in v ? v.stringValue : 'booleanValue' in v ? v.booleanValue : null; return o; };
+const fsDec = d => { if (!d || !d.fields) return null; const o = { _n:d.name, _rev:d.updateTime }; for (const [k, v] of Object.entries(d.fields)) o[k] = 'integerValue' in v ? +v.integerValue : 'stringValue' in v ? v.stringValue : 'booleanValue' in v ? v.booleanValue : null; return o; };
 async function fsReq(acc, method, path, body) {
   const go = async force => { const tok = await accToken(acc, force); try { return await fetch(FB.fs + path, { method, cache:'no-store', headers:Object.assign({ 'Authorization':'Bearer ' + tok }, body ? { 'Content-Type':'application/json' } : {}), body:body ? JSON.stringify(body) : undefined }); } catch (e) { throw { code:'net' }; } };
   let r = await go(false); if (r.status === 401) r = await go(true);
@@ -93,10 +93,10 @@ function mergeCloudProfile(local, remote, dirty) {
   const r = normP(remote);
   if (!dirty) { if (local.chest && r.chest) chestUnion(r.chest, local.chest); else if (local.chest && !r.chest) r.chest = local.chest; return r; }
   const l = normP(local); // both phones changed something: keep this phone's settings, add everything the other phone has
-  ['templates', 'custom', 'body', 'meas', 'supps'].forEach(k => { const have = new Set(l[k].map(o => o && o.id)); r[k].forEach(o => { if (o && o.id && !have.has(o.id)) l[k].push(o); }); });
+  ['templates', 'custom', 'supps'].forEach(k => { const have = new Set(l[k].map(o => o && o.id)); r[k].forEach(o => { if (o && o.id && !have.has(o.id)) l[k].push(o); }); });
   Object.entries(r.slog || {}).forEach(([k, v]) => { if (Array.isArray(v)) l.slog[k] = [...new Set([...(l.slog[k] || []), ...v])]; });
   l.sfull = [...new Set([...l.sfull, ...r.sfull])].sort();
-  habMerge(l, r);
+  habMerge(l, r); Journal4.merge(l,r);
   r.freeze.forEach(f => { if (f && Number.isFinite(f.from) && !l.freeze.some(x => x.from === f.from)) l.freeze.push(f); });
   l.deleted = [...new Set([...l.deleted, ...r.deleted])];
   l.kudos = Object.assign({}, r.kudos, l.kudos);
@@ -122,23 +122,38 @@ async function cloudSyncAcc(pid, acc, o) {
   ensureSids();
   const u = acc.uid, st = await cloudSt(u), p = profiles().find(x => x.id === pid); if (!p) return;
   if (pid === S.pid) { flush(); syncCur(); }
-  const d = S.store[pid] || (S.store[pid] = { profile:{}, workouts:[], active:null });
+  // Read into a detached snapshot. Never replace edits made during an awaited request.
+  const signature=localSig(p);
+  const stale=()=>signature!==localSig(p)||accOf(pid)!==acc;
+  const d = clone(S.store[pid] || { profile:{}, workouts:[], active:null });
   d.profile = normP(d.profile); d.workouts = d.workouts || [];
   const head = await fsGet(acc, `users/${u}/pb/main`);
-  if (head && st.done && st.hh === head.h && st.sg === localSig(p)) return false; // nothing changed here or in the cloud
+  if (head && st.done && st.hh === head.h && st.sg === signature) return false; // nothing changed here or in the cloud
   const rwm = head ? sjson(head.wm, {}) : {};
   const first = !st.done;
+  const monthHashes={...(st.daily||{})};
   let changed = false, pushProf = !head || profHash(d.profile, p) !== st.ph;
   if (head && (head.pt || 0) > (st.pt || 0)) {
     const pv = await fsGet(acc, `users/${u}/pv/profile`);
     const rp = pv && sjson(pv.j, null), card = pv && sjson(pv.c, null);
     if (rp) {
-      const localEmpty = first && !d.workouts.length && !d.profile.templates.length;
+      const months=rp.months4||[], docs={};
+      if(months.length) {
+        if(!months.every(m=>/^\d{4}-\d\d$/.test(m))) throw Error('Invalid month');
+        const parts=await fsBatchGet(acc,months.map(m=>'users/'+u+'/pv/d'+m));
+        for(const m of months) {
+          const raw=parts['users/'+u+'/pv/d'+m]?.j;
+          docs[m]=sjson(raw,null); monthHashes[m]=hash2(raw||'');
+        }
+        Journal4.hydrate(rp,docs);
+      }
+      if(stale()){ CL.again=true; return false; }
+      const localEmpty = first && !d.workouts.length && !d.profile.templates.length && !d.profile.days4 && !d.profile.settings4 && !d.profile.body.length && !d.profile.meas.length && !d.profile.habits.length;
       d.profile = mergeCloudProfile(d.profile, rp, pushProf && !localEmpty); changed = true;
-      if (card) applyCard(p, card, first, localEmpty);
+      if (card) o = {...o, incomingCard:card, localEmpty};
       if (!pushProf || localEmpty) pushProf = false;
     }
-    st.pt = head.pt;
+    if (!rp) throw Error("Missing private profile");
   }
   const del = new Set(d.profile.deleted);
   const need = Object.keys(rwm).filter(m => rwm[m] !== (st.wm || {})[m]);
@@ -147,10 +162,14 @@ async function cloudSyncAcc(pid, acc, o) {
     need.forEach(m => { const doc = got[`users/${u}/w/${m}`]; if (doc && mergeCloudWorkouts(d, sjson(doc.j, []), del)) changed = true; });
   }
   if (d.workouts.some(w => del.has(w.id))) { d.workouts = d.workouts.filter(w => !del.has(w.id)); changed = true; }
-  if (changed) { LDIRTY++; KV.set('p:' + pid, d); if (pid === S.pid) loadProfileData(); }
+  if(stale()){ CL.again=true; return false; }
+  if(o.incomingCard) applyCard(p,o.incomingCard,first,o.localEmpty);
+  if (changed) { S.store[pid]=d; LDIRTY++; KV.set('p:' + pid, d); if (pid === S.pid) loadProfileData(); }
   const dd = pid === S.pid ? (syncCur(), S.store[pid]) : d;
+  const beforePush=localSig(p);
   // chat from my other phones
   if (p.sid && head && head.ch && head.ch !== st.ch) { const c = await fsGet(acc, `users/${u}/pb/chat`); const msgs = c ? (sjson(c.j, {}).msgs || []) : []; if (msgs.length) mergeChats({ [p.sid]:msgs }); }
+  if(beforePush!==localSig(p)||accOf(pid)!==acc){ CL.again=true; return changed; }
   // push
   const lm = monthsOf(dd.workouts), lwm = {}; Object.entries(lm).forEach(([m, l]) => { lwm[m] = hash2(monthJSON(l)); });
   const writes = [];
@@ -160,16 +179,33 @@ async function cloudSyncAcc(pid, acc, o) {
   });
   const ph = profHash(dd.profile, p);
   let pt = head ? (head.pt || 0) : 0;
-  if (pushProf) { pt = Math.max(Date.now(), pt + 1); writes.push({ update:fsDoc(`users/${u}/pv/profile`, { j:profJSON(dd.profile), c:JSON.stringify(cardOf(p)), t:pt }) }); }
+  if (pushProf) {
+    const {profile,chunks}=Journal4.split(dd.profile);
+    for(const [m,part] of Object.entries(chunks)) {
+      const j=JSON.stringify(part), sig=hash2(j);
+      if(monthHashes[m]!==sig) writes.push({update:fsDoc('users/'+u+'/pv/d'+m,{j})});
+      monthHashes[m]=sig;
+    }
+    pt=Math.max(Date.now(),pt+1);
+    writes.push({update:fsDoc('users/'+u+'/pv/profile',{j:profJSON(profile),c:JSON.stringify(cardOf(p)),t:pt})});
+  }
   const chatJ = p.sid ? JSON.stringify({ v:1, id:p.sid, msgs:chatOut(p.sid) }) : '', ch = chatJ ? hash2(chatJ) : '';
   if (ch && (!head || head.ch !== ch) && chatOut(p.sid).length) writes.push({ update:fsDoc(`users/${u}/pb/chat`, { j:chatJ }) });
   const pub = payload(pid); delete pub.workouts; delete pub.dev; pub.uid = u;
   const pubJ = JSON.stringify(pub), wmJ = JSON.stringify(lwm), h = hash2(pubJ + wmJ + pt + ch);
   let finalH = head ? head.h : '';
   if (!head || head.h !== h) { writes.push({ update:fsDoc(`users/${u}/pb/main`, { j:pubJ, wm:wmJ, pt, ch, h, t:Date.now() }) }); finalH = h; }
-  if (writes.length) await fsCommit(acc, writes);
+  const headWrite=writes.find(w=>w.update?.name===fsName('users/'+u+'/pb/main'));
+  if(headWrite && (!head||head._rev)) headWrite.currentDocument=head?{updateTime:head._rev}:{exists:false};
+  if(writes.length>400) throw Error('Backup exceeds a single atomic commit');
+  if (writes.length) {
+    try { await fsCommit(acc,writes); }
+    catch(e){ if([409,412].includes(e.status)||e.status===400&&/precondition/i.test(e.msg)) CL.again=true; throw e; }
+  }
+  if(beforePush!==localSig(p)) CL.again=true;
+  st.daily=monthHashes;
   if (p.sid && myChat(p.sid).some(x => !x.ok)) { myChat(p.sid).forEach(x => { x.ok = true; }); KV.set('chat-mine', S.chatMine); }
-  st.wm = lwm; st.ph = ph; st.pt = pt; st.ch = ch; st.done = 1; st.hh = finalH; st.sg = localSig(p); saveSt(u);
+  st.wm = lwm; st.ph = ph; st.pt = pt; st.ch = ch; st.done = 1; st.hh = finalH; st.sg = beforePush; saveSt(u);
   return changed;
 }
 function applyCard(p, card, first, localEmpty) {
@@ -313,6 +349,9 @@ async function deleteAccount(sh) {
   const u = a.uid, st = await cloudSt(u);
   const head = await fsGet(a, `users/${u}/pb/main`), months = Object.keys(Object.assign({}, st.wm || {}, head ? sjson(head.wm, {}) : {}));
   const writes = months.map(m => ({ delete:fsName(`users/${u}/w/${m}`) })).concat(['pv/profile', 'pb/main', 'pb/chat'].map(x => ({ delete:fsName(`users/${u}/${x}`) })));
+  const privateDoc=await fsGet(a,'users/'+u+'/pv/profile');
+  for(const m of sjson(privateDoc?.j,{}).months4||[]) if(/^\d{4}-\d\d$/.test(m)) writes.push({delete:fsName('users/'+u+'/pv/d'+m)});
+  writes.push({delete:fsName('users/'+u+'/pv/telegram')});
   await fsCommit(a, writes);
   for (const f of ['reader', 'owner']) for (const l of await fsQuery(a, 'links', f, u)) { try { await fsCommit(a, [{ delete:l._n }]); } catch (e) { /* already gone */ } }
   for (const c of st.inv || []) { try { await fsCommit(a, [{ delete:fsName('invites/' + c) }]); } catch (e) { /* expired or gone */ } }

@@ -96,6 +96,7 @@
   "js/50-motion.js",
   "js/51-tech-scene.js",
   "js/52-tech-view.js",
+  "js/53-daily.mjs",
   "js/44-events.js",
   "tail.html"
 ]

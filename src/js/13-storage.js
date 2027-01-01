@@ -3,7 +3,7 @@ let dirty = false, dirtyT = null;
 function syncCur() { S.store[S.pid] = { profile:S.profile, workouts:S.workouts, active:S.active }; }
 let LDIRTY = 0;
 function markDirty() { dirty = true; LDIRTY++; clearTimeout(dirtyT); dirtyT = setTimeout(flush, 250); }
-function flush() { clearTimeout(dirtyT); dirtyT = null; if (!dirty) return; dirty = false; syncCur(); KV.set('p:' + S.pid, { profile:S.profile, workouts:S.workouts, active:S.active }); }
+function flush() { clearTimeout(dirtyT); dirtyT = null; if (!dirty) return; dirty = false; syncCur(); KV.set('p:' + S.pid, { profile:S.profile, workouts:S.workouts, active:S.active }).then(ok=>{ if(!ok) toast('Не удалось сохранить на устройстве. Проверьте свободное место и сделайте экспорт.'); }); }
 function saveMeta() { if (S.meta) KV.set('meta', clean(S.meta)); }
 function ensureMeta() { if (!S.meta) S.meta = { profiles:[{ id:'main', name:'', color:'red' }], cur:'main', theme:'auto' }; return S.meta; }
 function saveProfile() { derive(); markDirty(); schedulePush(); }
@@ -32,7 +32,7 @@ function loadProfileData() {
 }
 function switchProfile(pid) {
   flush(); syncCur();
-  S.pid = pid; ensureMeta().cur = pid; saveMeta();
+  S.day4=null; S.period4=null; S.pid = pid; ensureMeta().cur = pid; saveMeta();
   S.editing = null; S.rest = { end:0, total:0, alerted:false }; S.prog.ex = null; S.prog.metric = null; S.bubble = null; S.photos = null; S.rirAsk = null;
   if (S.view === 'editor') S.view = 'today';
   loadProfileData(); applyAccent(); buzz(12);

@@ -5,7 +5,7 @@
 //   worker/index.html — the setup page for the AI worker (instructions + the code of worker/podhod-ai.js with a copy button)
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const root = path.join(__dirname, '..'), src = path.join(root, 'src');
-const parts = JSON.parse(fs.readFileSync(path.join(src, 'order.json'), 'utf8')).map(f => ({ f, t: fs.readFileSync(path.join(src, f), 'utf8') }));
+const parts = JSON.parse(fs.readFileSync(path.join(src, 'order.json'), 'utf8')).map(f => ({ f, t: fs.readFileSync(path.join(src, f), 'utf8').replace(/^export const /gm, 'const ') }));
 const isJs = p => p.f.startsWith('js/'), first = parts.findIndex(isJs), last = parts.length - 1 - [...parts].reverse().findIndex(isJs);
 if (parts.slice(first, last + 1).some(p => !isJs(p))) { console.error('js/ files must be one block in order.json'); process.exit(1); }
 const join = a => a.map(p => p.t).join(''), before = join(parts.slice(0, first)), js = join(parts.slice(first, last + 1)), after = join(parts.slice(last + 1));
