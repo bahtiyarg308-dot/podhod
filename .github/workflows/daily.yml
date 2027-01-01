@@ -1,0 +1,29 @@
+name: Проверка Подхода
+on:
+  push:
+    branches: [feature/daily-plan-v4]
+    paths: ['app.js', '.github/workflows/daily.yml', 'tests/scenarios/daily4.js']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: node tools/build.js && node --check app.js
+      - run: KEEP=1 node tests/run.js daily4
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mobile-preview
+          path: tests/.tmp/preview/
+      - run: node tests/run.js --full
+        if: always()
