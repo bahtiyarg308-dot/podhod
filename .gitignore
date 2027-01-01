@@ -1,5 +1,9 @@
 tests/.tmp/
 tests/scenarios/shots*/
 node_modules/
+.dev.vars*
+.env*
+.wrangler/
+Podhod-profile.json
 tests/scenarios/v29/app.js
 tests/scenarios/v29/

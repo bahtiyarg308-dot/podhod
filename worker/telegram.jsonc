@@ -1,0 +1,12 @@
+{
+  "name": "podhod-daily",
+  "main": "telegram.mjs",
+  "workers_dev": true,
+  "compatibility_date": "2026-01-01",
+  "observability": {"enabled":false},
+  "triggers": {"crons":["*/15 * * * *"]},
+  "vars": {
+    "APP_URL": "https://bahtiyarg308-dot.github.io/podhod/",
+    "FIREBASE_PROJECT": "podhod-5d27f"
+  }
+}
