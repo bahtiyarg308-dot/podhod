@@ -347,7 +347,7 @@ const DayUI = (() => {
     const f=S.period4||{from:N.shift(d,-29),to:d}, rows=all.filter(x=>x.day>=f.from&&x.day<=f.to);
     const metric=S.metric4||'w', pts=rows.filter(x=>Number.isFinite(x[metric])).map(x=>({x:new Date(x.day+'T12:00').getTime(),y:x[metric]}));
     const vals=pts.map(x=>x.y), trend=metric==='w'?pts.map((x,i)=>({x:x.x,y:N.mean(pts.slice(Math.max(0,i-6),i+1).filter(t=>x.x-t.x<7*DAY).map(t=>t.y))})):null;
-    const plot=(id,points,label)=>chart('line',id,points,{h:176,key:metric,fy:v=>N.num(v),fa:v=>N.num(v),aria:label,empty:'Нет записей за этот период'});
+    const plot=(id,points,label)=>chart('line',id,points,{h:176,endLabel:true,key:metric,fy:v=>N.num(v),fa:v=>N.num(v),aria:label,empty:'Нет записей за этот период'});
     return `<div class="daily4">${headHTML('Динамика','Прогресс')}
       <div class="d4links">${[7,14,30,90,0].map(n=>button('period4',n?n+' дн.':'Всё',n,'chip')).join('')}</div>
       ${grid(field('from','С',f.from,'date')+field('to','По',f.to,'date'))}${button('period4','Применить даты','custom','btn btn-block')}

@@ -21,6 +21,14 @@ const http=require('../lib/server');
     await page.waitForTimeout(500);await page.reload();await page.waitForSelector('.daily4');
     const click=async selector=>{console.log('Tap',selector);await page.locator(selector).filter({visible:true}).first().click({timeout:5000});};
     const action=(a,v)=>click('[data-act="'+a+'"]'+(v?'[data-v="'+v+'"]':''));
+    await action('open4','settings');
+    await page.setInputFiles('[data-ch=prefill4]',{name:'sample.json',mimeType:'application/json',
+      buffer:Buffer.from(JSON.stringify({format:'podhod-settings-v1',aim:'Не заменять',height:170,reference:75,ul:true}))});
+    await page.waitForFunction(()=>document.querySelector('#d4-height')?.value==='170',null,{timeout:5000});
+    assert.equal(await page.inputValue('#d4-aim'),'Ровный темп');
+    await action('configSave4');
+    assert.deepEqual(await page.evaluate(()=>Object.keys(window.__T.S.profile.plan)),['1','2','4','5']);
+    assert.equal(await page.evaluate(()=>window.__T.S.profile.body.length),0);
     await action('task4','weigh');
     await page.fill('#d4-w','75,4');await action('checkSave4');
     await action('nav','nutrition');

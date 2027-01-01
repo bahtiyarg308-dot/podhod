@@ -38,6 +38,8 @@ export const Daily = (() => {
     const k=key==='w'?'body':'meas', list=p[k]??=[];
     let x=onDay(p,k,d);
     if (!x) { x={id:k+d,d:noon(p,d),date4:d}; list.push(x); }
+    const flag='deleted_'+k+'_'+x.id;
+    if(read(p,d)[flag])stamp(p,d,flag,false,at);
     x[key]=value; (x.changed4??={})[key]=at;
     return x;
   }
@@ -111,7 +113,7 @@ export const Daily = (() => {
   function recovery(r) {
     if (r.pain||r.mode==='sick') return 'Отложите нагрузку. При выраженной боли или ухудшении самочувствия обратитесь за медицинской помощью.';
     if (protectedDay(r)) return 'Сегодня без зала. Оставьте время на восстановление.';
-    if (r.energy<=2||r.feel<=2||r.fatigue>=4||Number.isFinite(r.sleep)&&r.sleep<6) return 'Если устали, облегчите занятие или отдохните. Не увеличивайте нагрузку.';
+    if ((r.energy??5)<=2||(r.feel??5)<=2||r.fatigue>=4||Number.isFinite(r.sleep)&&r.sleep<6) return 'Если устали, облегчите занятие или отдохните. Не увеличивайте нагрузку.';
     if (['trip','holiday','scales'].includes(r.mode)) return 'Можно отмечать порции примерно. Не нужно компенсировать пропуски.';
     return 'Держитесь своего плана. Одна цифра на весах не определяет результат.';
   }
@@ -127,6 +129,7 @@ export const Daily = (() => {
       if (!+c[type]) return false;
       if(type==='weigh'&&onDay(p,'body',d)||type==='measure'&&onDay(p,'meas',d)||r[type])return true;
       if(r['force_'+type]) return true;
+      if(Object.entries(p.days4||{}).some(([k,a])=>k<d&&a['defer_'+type]>d))return false;
       if (type==='weigh' && c.weekdays?.length) return c.weekdays.includes(dow(d));
       const last=key?(p[key]||[]).map(x=>entryDate(p,x)).filter(k=>k<d).sort().at(-1):
         Object.keys(p.days4||{}).filter(k=>k<d&&read(p,k)[type]).sort().at(-1);
@@ -144,7 +147,7 @@ export const Daily = (() => {
     add('steps','Шаги · '+c.steps,r.steps>=c.steps,'17:00',!!c.steps&&!simple&&!r.pain&&r.mode!=='easy');
     for (const h of p.habits||[]) {
       if(!dueHabit(p,h,d)||h.auto||((simple||r.pain)&&['s','v'].includes(h.cat))) continue;
-      const stats=habit(p,h,d), small=simple||r.energy<=2||stats.tip.startsWith('Вернитесь');
+      const stats=habit(p,h,d), small=simple||(r.energy??5)<=2||stats.tip.startsWith('Вернитесь');
       add('h'+h.id,h.name+(small&&h.minimum?' · '+h.minimum:''),p.hlog?.[d]?.[h.id]!=null,h.time||stats.usual||'12:00',true,!h.silent);
     }
     add('closed','Завершить дневник',r.closed,c.pm,!!foods(r).length);
@@ -160,7 +163,7 @@ export const Daily = (() => {
       const t=template(p,d);
       if(!t||template(p,to)||protectedDay(read(p,to))) throw Error('Проверьте программу и выберите свободный день');
       stamp(p,to,'moved',t.id);
-    } else if (['measure','weigh','review','photo','goal'].includes(id)) stamp(p,to,'force_'+id,true);
+    } else if (['measure','weigh','review','photo','goal'].includes(id)) {stamp(p,to,'force_'+id,true);stamp(p,d,'defer_'+id,to);}
     else throw Error('Для ежедневного действия выберите время');
     stamp(p,d,'skip_'+id,'Перенос');
   }
@@ -192,7 +195,7 @@ export const Daily = (() => {
     const activity=weeks.map(l=>mean(l.map(r=>r.steps))), sleep=mean(a.map(r=>r.sleep));
     const sessions=a.reduce((n,r)=>n+(r.sessions||0),0), volume=weeks.map(l=>l.reduce((n,r)=>n+(r.volume||0),0));
     const recoveryData=recent.filter(r=>Number.isFinite(r.sleep)&&Number.isFinite(r.feel)).length;
-    const ill=recent.some(r=>['sick','easy','trip','holiday','maintain'].includes(r.mode)||r.feel<=2||r.energy<=2||read(p,r.day).pain);
+    const ill=recent.some(r=>['sick','easy','trip','holiday','maintain'].includes(r.mode)||(r.feel??5)<=2||(r.energy??5)<=2||read(p,r.day).pain);
     const enough=counts.every(n=>n>=3), change=enough?avg[0]-avg[3]:null;
     const intake=mean(fed.map(r=>r.kcal)), rate=delta==null?null:delta/avg[1]*100;
     const last=weights(recent).slice(-2), jump=last.length===2&&Math.abs(last[1]-last[0])>=.7;
@@ -271,12 +274,15 @@ export const Journal4 = (() => {
         if(!old) {map.set(d,x);continue;}
         for(const k of Object.keys(x)) {
           if(['d','id','date4','changed4'].includes(k)) continue;
-          if(old[k]==null||(old.changed4?.[k]||0)<(x.changed4?.[k]||0)) {
+          if(old[k]==null&&!old.changed4?.[k]||(old.changed4?.[k]||0)<(x.changed4?.[k]||0)) {
             old[k]=x[k]; (old.changed4??={})[k]=x.changed4?.[k]||0;
           }
         }
       }
-      l[key]=[...map.values()].filter(x=>!Daily.read(l,Daily.entryDate(l,x))['removed_'+key]);
+      l[key]=[...map.values()].filter(x=>{
+        const day=Daily.read(l,Daily.entryDate(l,x));
+        return !day['removed_'+key]&&!day['deleted_'+key+'_'+x.id];
+      });
     }
     return l;
   }

@@ -290,7 +290,7 @@ const A = {
     Daily.measure(S.profile,k,'w',Math.round(v*10)/10); Daily.stamp(S.profile,k,'removed_body',false);
     $('#b-w').value = ''; saveProfile(); buzz(10); toast(`Записано: ${nf(v, 1)} кг`); render();
   },
-  bodyDel: el => { const row=S.profile.body.find(e=>e.id===el.dataset.id); if(row)Daily.stamp(S.profile,Daily.entryDate(S.profile,row),'removed_body',true); S.profile.body = S.profile.body.filter(e => e.id !== el.dataset.id); saveProfile(); render(); },
+  bodyDel: el => { const row=S.profile.body.find(e=>e.id===el.dataset.id); if(row)Daily.stamp(S.profile,Daily.entryDate(S.profile,row),'deleted_body_'+row.id,true); S.profile.body = S.profile.body.filter(e => e.id !== el.dataset.id); saveProfile(); render(); },
   bodyTab: el => { S.bodyTab = el.dataset.t; buzz(6); render(); },
   measKey: el => { S.measKey = el.dataset.k; render(); },
   measAdd: () => {
@@ -306,7 +306,7 @@ const A = {
     MEAS.forEach(([k2]) => { const el = $('#m-' + k2); if (el) el.value = ''; });
     saveProfile(); buzz(10); toast('Замеры записаны'); render();
   },
-  measDel: el => { const row=S.profile.meas.find(e=>e.id===el.dataset.id); if(row)Daily.stamp(S.profile,Daily.entryDate(S.profile,row),'removed_meas',true); S.profile.meas = S.profile.meas.filter(e => e.id !== el.dataset.id); saveProfile(); render(); },
+  measDel: el => { const row=S.profile.meas.find(e=>e.id===el.dataset.id); if(row)Daily.stamp(S.profile,Daily.entryDate(S.profile,row),'deleted_meas_'+row.id,true); S.profile.meas = S.profile.meas.filter(e => e.id !== el.dataset.id); saveProfile(); render(); },
   phOpen: el => openSheet({ type:'ph', id:el.dataset.id, confirm:false }),
   phCmp: el => { if (!S.photos) return; S.photos.cmp[+el.dataset.i] = el.dataset.id; S.sheets = []; buzz(8); render(); },
   phDel: async el => {

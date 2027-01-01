@@ -1734,7 +1734,7 @@ function attachTip(el, xs, get) {
 }
 function drawLine(el, pts, o, anim) {
   if (!pts.length) { el.innerHTML = `<div class="chart-empty">${esc(o.empty || 'Пока нет данных')}</div>`; return; }
-  const W = Math.max(240, Math.floor(el.clientWidth)), H = o.h || 200, pl = 46, pr = 18, pt = 24, pb = 26, iw = W - pl - pr, ih = H - pt - pb;
+  const W = Math.max(240, Math.floor(el.clientWidth)), H = o.h || 200, pl = 46, pr = o.endLabel ? 56 : 18, pt = 24, pb = 26, iw = W - pl - pr, ih = H - pt - pb;
   const fy = o.fy || (v => nf(v, 1)), fa = o.fa || fy;
   const ys = pts.map(p => p.y); const { lo, hi, ticks } = niceTicks(Math.min(...ys), Math.max(...ys), H < 180 ? 3 : 4);
   const x0 = pts[0].x, x1 = pts[pts.length - 1].x;
@@ -1749,8 +1749,8 @@ function drawLine(el, pts, o, anim) {
   if (P.length <= 48) P.slice(0, -1).forEach((q, i) => { s += `<circle class="pt" style="--i:${i}" cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="3"/>`; });
   const L = P[P.length - 1];
   s += `<circle class="pt-ring" cx="${L[0].toFixed(1)}" cy="${L[1].toFixed(1)}" r="5"/><circle class="pt-last" cx="${L[0].toFixed(1)}" cy="${L[1].toFixed(1)}" r="5.5"/>`;
-  const ly = L[1] - 12 < 10 ? L[1] + 22 : L[1] - 12;
-  s += `<text class="lbl-last" x="${L[0].toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${L[0] > W - 70 ? 'end' : L[0] < pl + 40 ? 'start' : 'middle'}">${esc(fy(pts[pts.length - 1].y))}</text>`;
+  const ly = o.endLabel ? L[1]+4 : L[1] - 12 < 10 ? L[1] + 22 : L[1] - 12;
+  s += `<text class="lbl-last" x="${(L[0]+(o.endLabel?10:0)).toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${o.endLabel?'start':L[0] > W - 70 ? 'end' : L[0] < pl + 40 ? 'start' : 'middle'}">${esc(fy(pts[pts.length - 1].y))}</text>`;
   const idx = pts.length === 1 ? [0] : [0, pts.length - 1];
   if (W > 420 && pts.length > 4) idx.splice(1, 0, Math.floor((pts.length - 1) / 2));
   idx.forEach(i => { const anchor = pts.length === 1 ? 'middle' : i === 0 ? 'start' : i === pts.length - 1 ? 'end' : 'middle'; s += `<text class="axis-t" x="${P[i][0].toFixed(1)}" y="${H - 6}" text-anchor="${anchor}">${dShort(pts[i].x)}</text>`; });
@@ -3128,7 +3128,7 @@ const A = {
     Daily.measure(S.profile,k,'w',Math.round(v*10)/10); Daily.stamp(S.profile,k,'removed_body',false);
     $('#b-w').value = ''; saveProfile(); buzz(10); toast(`Записано: ${nf(v, 1)} кг`); render();
   },
-  bodyDel: el => { const row=S.profile.body.find(e=>e.id===el.dataset.id); if(row)Daily.stamp(S.profile,Daily.entryDate(S.profile,row),'removed_body',true); S.profile.body = S.profile.body.filter(e => e.id !== el.dataset.id); saveProfile(); render(); },
+  bodyDel: el => { const row=S.profile.body.find(e=>e.id===el.dataset.id); if(row)Daily.stamp(S.profile,Daily.entryDate(S.profile,row),'deleted_body_'+row.id,true); S.profile.body = S.profile.body.filter(e => e.id !== el.dataset.id); saveProfile(); render(); },
   bodyTab: el => { S.bodyTab = el.dataset.t; buzz(6); render(); },
   measKey: el => { S.measKey = el.dataset.k; render(); },
   measAdd: () => {
@@ -3144,7 +3144,7 @@ const A = {
     MEAS.forEach(([k2]) => { const el = $('#m-' + k2); if (el) el.value = ''; });
     saveProfile(); buzz(10); toast('Замеры записаны'); render();
   },
-  measDel: el => { const row=S.profile.meas.find(e=>e.id===el.dataset.id); if(row)Daily.stamp(S.profile,Daily.entryDate(S.profile,row),'removed_meas',true); S.profile.meas = S.profile.meas.filter(e => e.id !== el.dataset.id); saveProfile(); render(); },
+  measDel: el => { const row=S.profile.meas.find(e=>e.id===el.dataset.id); if(row)Daily.stamp(S.profile,Daily.entryDate(S.profile,row),'deleted_meas_'+row.id,true); S.profile.meas = S.profile.meas.filter(e => e.id !== el.dataset.id); saveProfile(); render(); },
   phOpen: el => openSheet({ type:'ph', id:el.dataset.id, confirm:false }),
   phCmp: el => { if (!S.photos) return; S.photos.cmp[+el.dataset.i] = el.dataset.id; S.sheets = []; buzz(8); render(); },
   phDel: async el => {
@@ -5464,13 +5464,13 @@ const SW_KINDS = {
   } },
   bw:{ msg:'Запись веса удалена', run:id => {
     const l=S.profile.body, i=l.findIndex(e=>e.id===id); if(i<0)return false;
-    const e=l.splice(i,1)[0], mark=v=>Daily.stamp(S.profile,Daily.entryDate(S.profile,e),'removed_body',v);
+    const e=l.splice(i,1)[0], mark=v=>Daily.stamp(S.profile,Daily.entryDate(S.profile,e),'deleted_body_'+e.id,v);
     mark(true);saveProfile();
     return ()=>{swAt(l,i,e);mark(false);saveProfile();};
   } },
   ms:{ msg:'Замер удалён', run:id => {
     const l=S.profile.meas, i=l.findIndex(e=>e.id===id); if(i<0)return false;
-    const e=l.splice(i,1)[0], mark=v=>Daily.stamp(S.profile,Daily.entryDate(S.profile,e),'removed_meas',v);
+    const e=l.splice(i,1)[0], mark=v=>Daily.stamp(S.profile,Daily.entryDate(S.profile,e),'deleted_meas_'+e.id,v);
     mark(true);saveProfile();
     return ()=>{swAt(l,i,e);mark(false);saveProfile();};
   } },
@@ -7073,6 +7073,8 @@ const Daily = (() => {
     const k=key==='w'?'body':'meas', list=p[k]??=[];
     let x=onDay(p,k,d);
     if (!x) { x={id:k+d,d:noon(p,d),date4:d}; list.push(x); }
+    const flag='deleted_'+k+'_'+x.id;
+    if(read(p,d)[flag])stamp(p,d,flag,false,at);
     x[key]=value; (x.changed4??={})[key]=at;
     return x;
   }
@@ -7146,7 +7148,7 @@ const Daily = (() => {
   function recovery(r) {
     if (r.pain||r.mode==='sick') return 'Отложите нагрузку. При выраженной боли или ухудшении самочувствия обратитесь за медицинской помощью.';
     if (protectedDay(r)) return 'Сегодня без зала. Оставьте время на восстановление.';
-    if (r.energy<=2||r.feel<=2||r.fatigue>=4||Number.isFinite(r.sleep)&&r.sleep<6) return 'Если устали, облегчите занятие или отдохните. Не увеличивайте нагрузку.';
+    if ((r.energy??5)<=2||(r.feel??5)<=2||r.fatigue>=4||Number.isFinite(r.sleep)&&r.sleep<6) return 'Если устали, облегчите занятие или отдохните. Не увеличивайте нагрузку.';
     if (['trip','holiday','scales'].includes(r.mode)) return 'Можно отмечать порции примерно. Не нужно компенсировать пропуски.';
     return 'Держитесь своего плана. Одна цифра на весах не определяет результат.';
   }
@@ -7162,6 +7164,7 @@ const Daily = (() => {
       if (!+c[type]) return false;
       if(type==='weigh'&&onDay(p,'body',d)||type==='measure'&&onDay(p,'meas',d)||r[type])return true;
       if(r['force_'+type]) return true;
+      if(Object.entries(p.days4||{}).some(([k,a])=>k<d&&a['defer_'+type]>d))return false;
       if (type==='weigh' && c.weekdays?.length) return c.weekdays.includes(dow(d));
       const last=key?(p[key]||[]).map(x=>entryDate(p,x)).filter(k=>k<d).sort().at(-1):
         Object.keys(p.days4||{}).filter(k=>k<d&&read(p,k)[type]).sort().at(-1);
@@ -7179,7 +7182,7 @@ const Daily = (() => {
     add('steps','Шаги · '+c.steps,r.steps>=c.steps,'17:00',!!c.steps&&!simple&&!r.pain&&r.mode!=='easy');
     for (const h of p.habits||[]) {
       if(!dueHabit(p,h,d)||h.auto||((simple||r.pain)&&['s','v'].includes(h.cat))) continue;
-      const stats=habit(p,h,d), small=simple||r.energy<=2||stats.tip.startsWith('Вернитесь');
+      const stats=habit(p,h,d), small=simple||(r.energy??5)<=2||stats.tip.startsWith('Вернитесь');
       add('h'+h.id,h.name+(small&&h.minimum?' · '+h.minimum:''),p.hlog?.[d]?.[h.id]!=null,h.time||stats.usual||'12:00',true,!h.silent);
     }
     add('closed','Завершить дневник',r.closed,c.pm,!!foods(r).length);
@@ -7195,7 +7198,7 @@ const Daily = (() => {
       const t=template(p,d);
       if(!t||template(p,to)||protectedDay(read(p,to))) throw Error('Проверьте программу и выберите свободный день');
       stamp(p,to,'moved',t.id);
-    } else if (['measure','weigh','review','photo','goal'].includes(id)) stamp(p,to,'force_'+id,true);
+    } else if (['measure','weigh','review','photo','goal'].includes(id)) {stamp(p,to,'force_'+id,true);stamp(p,d,'defer_'+id,to);}
     else throw Error('Для ежедневного действия выберите время');
     stamp(p,d,'skip_'+id,'Перенос');
   }
@@ -7227,7 +7230,7 @@ const Daily = (() => {
     const activity=weeks.map(l=>mean(l.map(r=>r.steps))), sleep=mean(a.map(r=>r.sleep));
     const sessions=a.reduce((n,r)=>n+(r.sessions||0),0), volume=weeks.map(l=>l.reduce((n,r)=>n+(r.volume||0),0));
     const recoveryData=recent.filter(r=>Number.isFinite(r.sleep)&&Number.isFinite(r.feel)).length;
-    const ill=recent.some(r=>['sick','easy','trip','holiday','maintain'].includes(r.mode)||r.feel<=2||r.energy<=2||read(p,r.day).pain);
+    const ill=recent.some(r=>['sick','easy','trip','holiday','maintain'].includes(r.mode)||(r.feel??5)<=2||(r.energy??5)<=2||read(p,r.day).pain);
     const enough=counts.every(n=>n>=3), change=enough?avg[0]-avg[3]:null;
     const intake=mean(fed.map(r=>r.kcal)), rate=delta==null?null:delta/avg[1]*100;
     const last=weights(recent).slice(-2), jump=last.length===2&&Math.abs(last[1]-last[0])>=.7;
@@ -7306,12 +7309,15 @@ const Journal4 = (() => {
         if(!old) {map.set(d,x);continue;}
         for(const k of Object.keys(x)) {
           if(['d','id','date4','changed4'].includes(k)) continue;
-          if(old[k]==null||(old.changed4?.[k]||0)<(x.changed4?.[k]||0)) {
+          if(old[k]==null&&!old.changed4?.[k]||(old.changed4?.[k]||0)<(x.changed4?.[k]||0)) {
             old[k]=x[k]; (old.changed4??={})[k]=x.changed4?.[k]||0;
           }
         }
       }
-      l[key]=[...map.values()].filter(x=>!Daily.read(l,Daily.entryDate(l,x))['removed_'+key]);
+      l[key]=[...map.values()].filter(x=>{
+        const day=Daily.read(l,Daily.entryDate(l,x));
+        return !day['removed_'+key]&&!day['deleted_'+key+'_'+x.id];
+      });
     }
     return l;
   }
@@ -7666,7 +7672,7 @@ const DayUI = (() => {
     const f=S.period4||{from:N.shift(d,-29),to:d}, rows=all.filter(x=>x.day>=f.from&&x.day<=f.to);
     const metric=S.metric4||'w', pts=rows.filter(x=>Number.isFinite(x[metric])).map(x=>({x:new Date(x.day+'T12:00').getTime(),y:x[metric]}));
     const vals=pts.map(x=>x.y), trend=metric==='w'?pts.map((x,i)=>({x:x.x,y:N.mean(pts.slice(Math.max(0,i-6),i+1).filter(t=>x.x-t.x<7*DAY).map(t=>t.y))})):null;
-    const plot=(id,points,label)=>chart('line',id,points,{h:176,key:metric,fy:v=>N.num(v),fa:v=>N.num(v),aria:label,empty:'Нет записей за этот период'});
+    const plot=(id,points,label)=>chart('line',id,points,{h:176,endLabel:true,key:metric,fy:v=>N.num(v),fa:v=>N.num(v),aria:label,empty:'Нет записей за этот период'});
     return `<div class="daily4">${headHTML('Динамика','Прогресс')}
       <div class="d4links">${[7,14,30,90,0].map(n=>button('period4',n?n+' дн.':'Всё',n,'chip')).join('')}</div>
       ${grid(field('from','С',f.from,'date')+field('to','По',f.to,'date'))}${button('period4','Применить даты','custom','btn btn-block')}

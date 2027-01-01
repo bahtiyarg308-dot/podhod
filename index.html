@@ -1774,6 +1774,12 @@ html[data-oled="1"][data-look="noir"]:not([data-theme="light"]){--bg:#000;--surf
 .daily4 .d4date .icon-btn{width:42px}
 .d4date label{padding-block:10px}
 .d4date label input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;margin:0}
+.mform .lbl{grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}
+.mform input.field{max-width:100%;font-size:16px}
+.seg.d4measures button{flex:1 1 124px;min-width:0;overflow-wrap:anywhere}
+.kv.k5>div{overflow-wrap:anywhere}
+.panel:has(.mform),.panel:has(.d4measures),.panel:has(.mlist){overflow-x:clip}
+.daily4 .chart .axis-t{fill:var(--ink-2);font-size:10px}
 </style>
 </head>
 <body>
@@ -1792,7 +1798,7 @@ html[data-oled="1"][data-look="noir"]:not([data-theme="light"]){--bg:#000;--surf
 <div id="sheet-root"></div>
 <input type="file" id="imp-file" accept=".json,application/json" data-ch="imp" hidden>
 
-<script src="app.js?v=d1d2abd05f"></script>
+<script src="app.js?v=f1c34a4d60"></script>
 <script>window.__podhod||document.body.insertAdjacentHTML('beforeend','<p style="padding:28px 20px;font:16px/1.5 system-ui,sans-serif;color:#999">Не удалось загрузить приложение. Проверьте интернет и обновите страницу.</p>')</script>
 
 </body>

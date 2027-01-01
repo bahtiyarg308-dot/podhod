@@ -45,7 +45,7 @@ function attachTip(el, xs, get) {
 }
 function drawLine(el, pts, o, anim) {
   if (!pts.length) { el.innerHTML = `<div class="chart-empty">${esc(o.empty || 'Пока нет данных')}</div>`; return; }
-  const W = Math.max(240, Math.floor(el.clientWidth)), H = o.h || 200, pl = 46, pr = 18, pt = 24, pb = 26, iw = W - pl - pr, ih = H - pt - pb;
+  const W = Math.max(240, Math.floor(el.clientWidth)), H = o.h || 200, pl = 46, pr = o.endLabel ? 56 : 18, pt = 24, pb = 26, iw = W - pl - pr, ih = H - pt - pb;
   const fy = o.fy || (v => nf(v, 1)), fa = o.fa || fy;
   const ys = pts.map(p => p.y); const { lo, hi, ticks } = niceTicks(Math.min(...ys), Math.max(...ys), H < 180 ? 3 : 4);
   const x0 = pts[0].x, x1 = pts[pts.length - 1].x;
@@ -60,8 +60,8 @@ function drawLine(el, pts, o, anim) {
   if (P.length <= 48) P.slice(0, -1).forEach((q, i) => { s += `<circle class="pt" style="--i:${i}" cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="3"/>`; });
   const L = P[P.length - 1];
   s += `<circle class="pt-ring" cx="${L[0].toFixed(1)}" cy="${L[1].toFixed(1)}" r="5"/><circle class="pt-last" cx="${L[0].toFixed(1)}" cy="${L[1].toFixed(1)}" r="5.5"/>`;
-  const ly = L[1] - 12 < 10 ? L[1] + 22 : L[1] - 12;
-  s += `<text class="lbl-last" x="${L[0].toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${L[0] > W - 70 ? 'end' : L[0] < pl + 40 ? 'start' : 'middle'}">${esc(fy(pts[pts.length - 1].y))}</text>`;
+  const ly = o.endLabel ? L[1]+4 : L[1] - 12 < 10 ? L[1] + 22 : L[1] - 12;
+  s += `<text class="lbl-last" x="${(L[0]+(o.endLabel?10:0)).toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${o.endLabel?'start':L[0] > W - 70 ? 'end' : L[0] < pl + 40 ? 'start' : 'middle'}">${esc(fy(pts[pts.length - 1].y))}</text>`;
   const idx = pts.length === 1 ? [0] : [0, pts.length - 1];
   if (W > 420 && pts.length > 4) idx.splice(1, 0, Math.floor((pts.length - 1) / 2));
   idx.forEach(i => { const anchor = pts.length === 1 ? 'middle' : i === 0 ? 'start' : i === pts.length - 1 ? 'end' : 'middle'; s += `<text class="axis-t" x="${P[i][0].toFixed(1)}" y="${H - 6}" text-anchor="${anchor}">${dShort(pts[i].x)}</text>`; });

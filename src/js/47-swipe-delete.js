@@ -22,13 +22,13 @@ const SW_KINDS = {
   } },
   bw:{ msg:'Запись веса удалена', run:id => {
     const l=S.profile.body, i=l.findIndex(e=>e.id===id); if(i<0)return false;
-    const e=l.splice(i,1)[0], mark=v=>Daily.stamp(S.profile,Daily.entryDate(S.profile,e),'removed_body',v);
+    const e=l.splice(i,1)[0], mark=v=>Daily.stamp(S.profile,Daily.entryDate(S.profile,e),'deleted_body_'+e.id,v);
     mark(true);saveProfile();
     return ()=>{swAt(l,i,e);mark(false);saveProfile();};
   } },
   ms:{ msg:'Замер удалён', run:id => {
     const l=S.profile.meas, i=l.findIndex(e=>e.id===id); if(i<0)return false;
-    const e=l.splice(i,1)[0], mark=v=>Daily.stamp(S.profile,Daily.entryDate(S.profile,e),'removed_meas',v);
+    const e=l.splice(i,1)[0], mark=v=>Daily.stamp(S.profile,Daily.entryDate(S.profile,e),'deleted_meas_'+e.id,v);
     mark(true);saveProfile();
     return ()=>{swAt(l,i,e);mark(false);saveProfile();};
   } },

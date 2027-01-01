@@ -156,3 +156,36 @@ test('mocked REST write, retry after conflict, reload from web, redelivery and A
   assert.ok(!json(data['pb/main']).includes('body'));
   down=true;assert.equal((await bot.fetch(req(ev('100 ккал',2)),env)).status,503);
 });
+test('rescheduling a periodic task hides it until the selected day',()=>{
+  const p=profile(), next=N.shift(day,4);
+  N.move(p,day,'measure',next);
+  assert.ok(!N.plan(p,N.shift(day,2)).some(t=>t.id==='measure'));
+  assert.ok(N.plan(p,next).some(t=>t.id==='measure'));
+});
+test('a configured evening summary keeps its slot even on a busy day',()=>{
+  const p=profile();p.settings4.evening=true;
+  const am=reminder(p,[],{},instant);
+  assert.ok(am);
+  assert.equal(reminder(p,[],am,instant+2*3600000),null);
+  assert.equal(reminder(p,[],am,instant+13*3600000).slot,'pm');
+});
+test('undo survives offline merges and preserves other legacy readings on the same day',()=>{
+  for(const entry of ['100 ккал','Вес 79','Спал 7 ч','Талия 84 см']){
+    const p=profile(), state={};
+    handle(p,state,entry);
+    const offline=structuredClone(p);
+    handle(p,state,'/undo',2);
+    J.merge(offline,p);
+    const r=N.read(offline,day);
+    assert.ok(!r.sleep&&!N.foods(r).length&&!offline.body.length&&!offline.meas.length,entry);
+  }
+  const p=profile(), s={};
+  p.body=[{id:'one',d:instant,w:71},{id:'two',d:instant+5,w:72}];
+  handle(p,s,'Вес 70');
+  const copy=structuredClone(p);
+  handle(p,s,'/undo',2);
+  J.merge(copy,p);
+  assert.deepEqual(copy.body.map(x=>x.w),[71,72]);
+  N.stamp(p,day,'deleted_body_one',true);
+  assert.deepEqual(J.merge(copy,p).body.map(x=>x.w),[72]);
+});

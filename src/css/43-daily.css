@@ -71,3 +71,9 @@
 .daily4 .d4date .icon-btn{width:42px}
 .d4date label{padding-block:10px}
 .d4date label input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;margin:0}
+.mform .lbl{grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}
+.mform input.field{max-width:100%;font-size:16px}
+.seg.d4measures button{flex:1 1 124px;min-width:0;overflow-wrap:anywhere}
+.kv.k5>div{overflow-wrap:anywhere}
+.panel:has(.mform),.panel:has(.d4measures),.panel:has(.mlist){overflow-x:clip}
+.daily4 .chart .axis-t{fill:var(--ink-2);font-size:10px}

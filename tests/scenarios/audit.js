@@ -54,7 +54,11 @@ const SHOTS = process.env.SHOTS !== '0', SEX = process.env.SEX || '';
         // text cut without an ellipsis: visible part is narrower than the text and the clipping box has no text-overflow
         if (vis2 && q.right > cb.x1 + 2 && q.left < cb.x1) { let e = el, ell = false; for (; e && e !== document.body; e = e.parentElement) { { const cs = getComputedStyle(e); if (cs.textOverflow === 'ellipsis' || /(auto|scroll)/.test(cs.overflowX)) { ell = true; break; } } } if (!ell) out.push(`clipped «${txt}» ${Math.round(q.right - cb.x1)}px`); }
       }
-      const de = document.documentElement; if (de.scrollWidth > de.clientWidth + 1) out.push(`page h-scroll ${de.scrollWidth}>${de.clientWidth}`);
+      const de = document.documentElement; if (de.scrollWidth > de.clientWidth + 1) {
+        out.push(`page h-scroll ${de.scrollWidth}>${de.clientWidth}`);
+        const wide=[...root.querySelectorAll('*')].filter(el=>el.getBoundingClientRect().right>de.clientWidth+1&&vis(el));
+        out.push(...wide.slice(0,5).map(el=>el.tagName+' '+el.className+' '+Math.round(el.getBoundingClientRect().right)));
+      }
       return [...new Set(out)].slice(0, 30);
     });
     r.forEach(x => issues.push(name + ': ' + x));
@@ -108,5 +112,5 @@ const SHOTS = process.env.SHOTS !== '0', SEX = process.env.SEX || '';
   console.log(`== ${W} ${SCHEME} ${MODE} ${SEX}`);
   console.log('ISSUES', issues.length, JSON.stringify(issues, null, 1));
   console.log('ERRORS', JSON.stringify(errs, null, 1));
-  await b.close(); srv.kill();
+  await b.close(); srv.kill(); if(issues.length)process.exitCode=1;
 })();

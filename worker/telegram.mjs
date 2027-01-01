@@ -31,8 +31,10 @@ export function reminder(p,ws,state,instant){
   const minute=s=>Number(s.slice(0,2))*60+Number(s.slice(-2));
   const recent=t=>minute(time)>=minute(t)&&minute(time)-minute(t)<45;
   const tasks=shown(p,day,ws,time).filter(t=>t.notify&&!c.muted?.includes(t.id));
-  const weekly=c.weekly&&tasks.some(t=>t.id==='review')&&recent(c.pm);
+  const weekly=c.weekly&&tasks.some(t=>t.id==='review'&&t.ready)&&recent(c.pm);
   const slot=weekly?'week':recent(c.am)?'am':c.evening&&recent(c.pm)?'pm':'extra';
+  const eveningPending=(c.evening||c.weekly&&tasks.some(t=>t.id==='review'))&&time<c.pm;
+  if(slot==='extra'&&eveningPending&&sent.length+1>=c.limit)return null;
   const due=tasks.filter(t=>t.ready&&(slot!=='extra'||recent(t.at))&&!sent.some(s=>s.ids.includes(t.id)));
   if(sent.some(s=>s.slot===slot)||(!weekly&&!due.length))return null;
   const n=c.start?N.diff(day,c.start)+1:0;
@@ -81,14 +83,34 @@ export function processUpdate(p,ws,state,update,env,instant=Date.now()){
     if(!u||u.day!==day||s.includes(':')&&s!=='undo:'+u.id)return reply('Эту запись уже нельзя отменить здесь.');
     for(const part of u.parts) if(json(p[part.k]?.[part.key])!==part.after)return reply('Запись уже изменена. Проверьте её в приложении.');
     if(u.arrays.some(a=>json(N.onDay(p,a.k,day))!==a.after))return reply('Замер изменён. Проверьте приложение.');
+    // An undo is a new revision. Silent deletion would resurrect values on offline clients.
     for(const part of u.parts){
-      const o=p[part.k]??={};
-      if(part.before===undefined)delete o[part.key];else o[part.key]=part.before;
+      const o=p[part.k]??={}, current=o[part.key]||{}, before=part.before||{};
+      if(part.k!=='days4'){
+        if(!part.before)delete o[part.key];else o[part.key]=before;
+        continue;
+      }
+      for(const [key,at] of Object.entries(current.updated||{})){
+        if(before.updated?.[key]===at&&before[key]===current[key])continue;
+        N.stamp(p,part.key,key,before[key]??(key.startsWith('tick_')?false:null),Math.max(instant,at+1));
+      }
+      for(const [key,item] of Object.entries(current.food||{})){
+        if(!before.food?.[key])current.food[key]={id:key,at:Math.max(instant,item.at+1),deleted:true};
+      }
     }
-    for(const part of u.arrays){
-      const k=part.k;
-
-      p[k]=p[k].filter(x=>N.entryDate(p,x)!==day);if(part.before)p[k].push(part.before);
+    for(const {k,before,after} of u.arrays){
+      const row=JSON.parse(after);
+      if(!before){
+        p[k]=p[k].filter(x=>x.id!==row.id);
+        N.stamp(p,day,'deleted_'+k+'_'+row.id,true,instant);
+      }else{
+        const entry=N.onDay(p,k,day);
+        for(const [field,at] of Object.entries(row.changed4||{})){
+          if(before.changed4?.[field]===at&&before[field]===row[field])continue;
+          entry[field]=before[field]??null;
+          entry.changed4[field]=Math.max(instant,at+1);
+        }
+      }
     }
     delete state.undo;delete state.awaiting;
     return reply('Отменено. Можно прислать исправленную запись.',[],true);

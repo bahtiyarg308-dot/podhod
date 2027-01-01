@@ -19,7 +19,7 @@ fs.writeFileSync(path.join(SITE, 'app.js'), html.replace(gate, 'const gateOk = (
 for (const d of ['shots', 'shots28', 'shots271']) fs.mkdirSync(path.join(__dirname, 'scenarios', d), { recursive: true });
 const QUICK = ['daily4', 'smoke22', 'smoke22b', 'smoke22c', 'smoke23', 'smoke24', 'smoke25', 'smoke26', 'smoke27', 'acc29', 'lens29', 'safe30', 'presets30', 'pantera36', 'motion37', 'techniqueVideo39', 'habits31', 'sound31', 'swipe32', 'sw33', 'ai34'];
 const FULL = ['audit-320-dark', 'audit-375-light', 'audit-432-dark'];
-const KNOWN = { smoke24: [/dbgDay/] };                              // a known quirk of that script's view, not an app error
+const KNOWN = {};
 const want = process.argv.slice(2).filter(a => !a.startsWith('--'));
 const list = want.length ? want : (process.argv.includes('--full') ? QUICK.concat(FULL) : QUICK);
 let bad = 0;

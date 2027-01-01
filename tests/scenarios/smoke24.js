@@ -48,7 +48,7 @@ const W = +(process.env.W || 375), SCHEME = process.env.SCHEME || 'dark';
     }
     console.log('rank-up after debug workouts:', rank);
     if (rank) { await shot('07-rankup'); await tap('[data-act="chestOpenFor"]'); await tap('.sheet-foot .btn-primary'); await p.waitForTimeout(1700); await shot('08-rankchest'); await esc(); }
-    await tap('[data-act="dbgDay"][data-d="0"]');
+    await tap('.tab[data-v="today"]'); await tap('[data-act="dbgDay"][data-d="0"]');
     console.log('end:', JSON.stringify(await info()));
   } catch (e) { errs.push('TEST ' + e.message); }
   console.log('ERRORS', JSON.stringify(errs, null, 1));
